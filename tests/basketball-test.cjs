@@ -78,4 +78,7 @@ const playerPosition = { x: 0.2, z: 0 };
 const defenderPosition = { x: 0, z: 0 };
 assert.equal(resolvePlayerContact(playerPosition, defenderPosition), true);
 assert.ok(Math.hypot(playerPosition.x - defenderPosition.x, playerPosition.z - defenderPosition.z) > 0.2);
+const overlapPlayer = { x: 0, z: 0 };
+assert.equal(resolvePlayerContact(overlapPlayer, { x: 0, z: 0 }), true);
+assert.ok(Math.hypot(overlapPlayer.x, overlapPlayer.z) > 0.5, 'exact overlap must be separated safely');
 console.log('basketball movement, dribble, shooting, roster and defense checks passed');
