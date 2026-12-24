@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -198,7 +198,9 @@ addEventListener('keyup', (event) => {
   if (event.code === 'Space' && charging) {
     charging = false;
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const directionToHoop = direction.z >= 0 ? 13.05 - player.position.z : -13.05 - player.position.z;
+    const hoopZForShot = direction.z >= 0 ? 13.05 : -13.05;
+    const directionToHoop = hoopZForShot - player.position.z;
+    const distanceToHoop = Math.hypot(player.position.x, directionToHoop);
     const closeFinish = Math.abs(directionToHoop) < 4.5 && currentPlayer.skillType === 'finish' && skillActive > 0;
     const skillShotBoost = skillActive > 0 && currentPlayer.skillType === 'shooting' ? 1.12 : (closeFinish ? 1.08 : 1);
     const defenderDistance = Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z);
@@ -213,6 +215,7 @@ addEventListener('keyup', (event) => {
       vy: speed * Math.sin(angle),
       vz: direction.z * speed * Math.cos(angle),
       age: 0,
+      points: getShotPoints(distanceToHoop),
       accuracyRadius: 0.23 * (1 - contest * 0.55)
     };
   }
@@ -303,7 +306,7 @@ function animate() {
     const hoopZ = shot.vz >= 0 ? 13.05 : -13.05;
     if (!shot.scored && crossedHoop(previous, shot, hoopZ, shot.accuracyRadius)) {
       shot.scored = true;
-      score += 2;
+      score += shot.points;
       if (scoreElement) scoreElement.textContent = String(score);
     }
     if (shot.y <= 0.25 || shot.age > 3.2) {
