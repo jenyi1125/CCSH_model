@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -362,6 +362,7 @@ function animate() {
     const previous = { x: shot.x, y: shot.y, z: shot.z };
     stepProjectile(shot, dt);
     const hoopZ = shot.hoopZ;
+    resolvePlayerBallCollision(shot, player.position);
     resolveRimCollision(shot, hoopZ);
     resolveBackboardCollision(shot, hoopZ);
     ball.position.set(shot.x, shot.y, shot.z);
