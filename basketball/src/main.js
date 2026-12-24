@@ -463,7 +463,8 @@ function animate() {
   } else {
     stepDribbleBall(ballState, dt);
     const cross = crossoverBlend(crossTimer);
-    const trickBlend = trickTimer > 0 ? Math.sin((1 - trickTimer / 0.42) * Math.PI) : 0;
+    const trickDuration = trickType === 'hesitation' ? 0.36 : 0.42;
+    const trickBlend = trickTimer > 0 ? Math.sin((1 - trickTimer / trickDuration) * Math.PI) : 0;
     let handSide = dribbleHand * 0.48 * (1 - cross * 1.8);
     let forwardShift = 0.18 - cross * 0.22;
     let verticalShift = cross * 0.25;
