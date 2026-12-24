@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend } = require('../basketball/src/ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
 const roster = require('../basketball/src/players.js');
 const { moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
@@ -46,6 +46,8 @@ assert.ok(shot.y < 3, 'gravity must affect projectile height');
 assert.equal(crossedHoop({x:0,y:3.1,z:13.0},{x:0,y:2.8,z:13.0},13.05), true);
 assert.equal(crossedHoop({x:0.8,y:3.1,z:13.0},{x:0.8,y:2.8,z:13.0},13.05), false);
 assert.equal(crossedHoop({x:0,y:2.8,z:13.0},{x:0,y:2.6,z:13.0},13.05), false, 'ascending or already-below balls must not score');
+assert.equal(getShotPoints(6.74), 2);
+assert.equal(getShotPoints(6.75), 3);
 assert.equal(crossedHoop({x:0.18,y:3.1,z:13.0},{x:0.18,y:2.8,z:13.0},13.05,0.1), false, 'defensive pressure can narrow the scoring window');
 const defender = { x: 0, z: 0 };
 moveDefender(defender, { x: 3, z: 0 }, 0.1, 4);
