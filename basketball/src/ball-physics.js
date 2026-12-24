@@ -106,6 +106,25 @@ function resolvePlayerBallCollision(ball, player, options = {}) {
   return true;
 }
 
+function getFinishVelocity(start, target, angleDegrees = 55, gravity = 9.81) {
+  const dx = target.x - start.x;
+  const dz = target.z - start.z;
+  const horizontalDistance = Math.hypot(dx, dz);
+  const dy = target.y - start.y;
+  if (horizontalDistance < 0.001) return null;
+  const angle = angleDegrees * Math.PI / 180;
+  const cosine = Math.cos(angle);
+  const denominator = 2 * cosine * cosine * (horizontalDistance * Math.tan(angle) - dy);
+  if (denominator <= 0) return null;
+  const speed = Math.sqrt(gravity * horizontalDistance * horizontalDistance / denominator);
+  const horizontalSpeed = speed * cosine;
+  return {
+    vx: dx / horizontalDistance * horizontalSpeed,
+    vy: speed * Math.sin(angle),
+    vz: dz / horizontalDistance * horizontalSpeed
+  };
+}
+
 function getShotPoints(distanceToHoop, threePointDistance = 6.75) {
   return distanceToHoop >= threePointDistance ? 3 : 2;
 }
@@ -116,4 +135,4 @@ function crossoverBlend(remaining, duration = 0.34) {
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getShotPoints, crossoverBlend };
+module.exports = { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend };
