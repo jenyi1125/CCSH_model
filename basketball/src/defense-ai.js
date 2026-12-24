@@ -18,7 +18,7 @@ function resolvePlayerContact(player, defender, minDistance = 0.84) {
   if (distance < 0.001) {
     dx = 1;
     dz = 0;
-    distance = 1;
+    distance = 0.001;
   }
   const separation = (minDistance - distance) * 0.65;
   player.x += (dx / distance) * separation;
