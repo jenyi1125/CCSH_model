@@ -124,11 +124,27 @@ const jersey = new THREE.MeshStandardMaterial({ color: '#2368a0' });
 const skin = new THREE.MeshStandardMaterial({ color: '#bd805d' });
 const shorts = new THREE.MeshStandardMaterial({ color: '#182b49' });
 let currentPlayer = roster[0];
+const numberCanvas = document.createElement('canvas');
+numberCanvas.width = 256;
+numberCanvas.height = 256;
+const numberContext = numberCanvas.getContext('2d');
+const numberTexture = new THREE.CanvasTexture(numberCanvas);
+numberTexture.colorSpace = THREE.SRGBColorSpace;
 const playerSelect = document.querySelector('#player-select');
 const playerStats = document.querySelector('#player-stats');
 function applyPlayer(id) {
   currentPlayer = roster.find((item) => item.id === id) || roster[0];
   jersey.color.set(currentPlayer.color);
+  numberContext.clearRect(0, 0, 256, 256);
+  numberContext.font = '900 156px system-ui';
+  numberContext.textAlign = 'center';
+  numberContext.textBaseline = 'middle';
+  numberContext.lineWidth = 14;
+  numberContext.strokeStyle = '#17232d';
+  numberContext.fillStyle = '#ffffff';
+  numberContext.strokeText(String(currentPlayer.number), 128, 132);
+  numberContext.fillText(String(currentPlayer.number), 128, 132);
+  numberTexture.needsUpdate = true;
   if (playerStats) playerStats.textContent = `速度 ${currentPlayer.speed} · 投籃 ${currentPlayer.shooting} · 控球 ${currentPlayer.handle} · ${currentPlayer.skill}`;
 }
 if (playerSelect) {
@@ -145,6 +161,9 @@ applyPlayer(currentPlayer.id);
 const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.65, 4, 10), jersey);
 torso.position.y = 1.55;
 player.add(torso);
+const numberDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: numberTexture, transparent: true, depthWrite: false }));
+numberDecal.position.set(0, 1.62, 0.405);
+player.add(numberDecal);
 const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 12), skin);
 head.position.y = 2.35;
 player.add(head);
