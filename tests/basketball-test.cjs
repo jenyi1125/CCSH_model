@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { pathToFileURL } = require('node:url');
+const { stepDribbleBall, crossoverBlend } = require('../basketball/src/ball-physics.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
 const html = readFileSync('basketball/index.html', 'utf8');
 const pack = readFileSync('scripts/package-pages.cjs', 'utf8');
@@ -10,13 +10,10 @@ assert.match(source, /KeyC/);
 assert.match(source, /stepDribbleBall/);
 assert.match(source, /legs\[0\]/);
 assert.match(pack, /basketball\/game\.js/);
-(async () => {
-  const physics = await import(pathToFileURL(process.cwd() + '/basketball/src/ball-physics.js'));
-  const state = { y: 0.26, vy: -2 };
-  physics.stepDribbleBall(state, 0.016);
-  assert.ok(state.y >= 0.25, 'ball must not pass through the floor');
-  assert.ok(state.vy > 0, 'ball must bounce upward after floor contact');
-  assert.equal(physics.crossoverBlend(0), 0);
-  assert.ok(physics.crossoverBlend(0.17) > 0.99);
-  console.log('basketball physics and prototype checks passed');
-})().catch((error) => { console.error(error); process.exitCode = 1; });
+const state = { y: 0.26, vy: -2 };
+stepDribbleBall(state, 0.016);
+assert.ok(state.y >= 0.25, 'ball must not pass through the floor');
+assert.ok(state.vy > 0, 'ball must bounce upward after floor contact');
+assert.equal(crossoverBlend(0), 0);
+assert.ok(crossoverBlend(0.17) > 0.99);
+console.log('basketball physics and prototype checks passed');
