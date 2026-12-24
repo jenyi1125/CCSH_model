@@ -40,6 +40,22 @@ courtLine(0, 13.8, 14.8, 0.07);
 courtLine(-7.4, 0, 0.07, 27.6);
 courtLine(7.4, 0, 0.07, 27.6);
 courtLine(0, 0, 0.07, 27.6);
+function addThreePointArc(hoopZ, direction) {
+  const points = [];
+  for (let i = 0; i <= 80; i++) {
+    const angle = Math.PI * i / 80;
+    points.push(new THREE.Vector3(
+      6.75 * Math.cos(angle),
+      0.025,
+      hoopZ - direction * 6.75 * Math.sin(angle)
+    ));
+  }
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: '#fff0d2' })));
+}
+addThreePointArc(13.05, 1);
+addThreePointArc(-13.05, -1);
+
 const centerCircle = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.035, 8, 64), lineMaterial);
 centerCircle.rotation.x = Math.PI / 2;
 centerCircle.position.y = 0.03;
