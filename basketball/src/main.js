@@ -145,17 +145,24 @@ let charging = false;
 let charge = 0;
 let score = 0;
 let shot = null;
+let skillActive = 0;
+let skillCooldown = 0;
+const skillStatus = document.querySelector('#skill-status');
 const scoreElement = document.querySelector('#score');
 const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
 addEventListener('keydown', (event) => {
+  if (event.code === 'KeyG' && !keys.has(event.code) && !shot && skillCooldown <= 0) {
+    skillActive = 5;
+    skillCooldown = 15;
+  }
   if (event.code === 'Space' && !keys.has(event.code) && !shot) {
     charging = true;
     charge = 0;
   }
   if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot) {
     trickType = event.code === 'KeyE' ? 'behind' : 'between';
-    trickTimer = 0.42;
+    trickTimer = currentPlayer.skillType === 'handle' && skillActive > 0 ? 0.52 : 0.42;
     dribbleHand *= -1;
   }
   if (event.code === 'KeyF' && !shot) protecting = true;
@@ -163,7 +170,7 @@ addEventListener('keydown', (event) => {
     dribbleHand *= -1;
     crossTimer = 0.34;
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    player.position.addScaledVector(side, dribbleHand * 0.42);
+    player.position.addScaledVector(side, dribbleHand * (currentPlayer.skillType === 'handle' && skillActive > 0 ? 0.56 : 0.42));
   }
   keys.add(event.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
@@ -176,8 +183,11 @@ addEventListener('keyup', (event) => {
   if (event.code === 'Space' && charging) {
     charging = false;
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500);
-    const angle = THREE.MathUtils.degToRad(47 + currentPlayer.shooting * 0.05);
+    const directionToHoop = direction.z >= 0 ? 13.05 - player.position.z : -13.05 - player.position.z;
+    const closeFinish = Math.abs(directionToHoop) < 4.5 && currentPlayer.skillType === 'finish' && skillActive > 0;
+    const skillShotBoost = skillActive > 0 && currentPlayer.skillType === 'shooting' ? 1.12 : (closeFinish ? 1.08 : 1);
+    const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500) * skillShotBoost;
+    const angle = THREE.MathUtils.degToRad(closeFinish ? 57 : 47 + currentPlayer.shooting * 0.05);
     shot = {
       x: player.position.x + direction.x * 0.35,
       y: 1.45,
@@ -210,6 +220,9 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
   crossTimer = Math.max(0, crossTimer - dt);
+  skillActive = Math.max(0, skillActive - dt);
+  skillCooldown = Math.max(0, skillCooldown - dt);
+  if (skillStatus) skillStatus.textContent = skillActive > 0 ? `招牌技能啟動 ${skillActive.toFixed(1)}s` : (skillCooldown > 0 ? `技能冷卻 ${skillCooldown.toFixed(1)}s` : 'G 招牌技能可用');
   trickTimer = Math.max(0, trickTimer - dt);
   if (trickTimer === 0) trickType = '';
   if (charging) charge = Math.min(1, charge + dt * 0.7);
@@ -227,7 +240,9 @@ function animate() {
   let speed = 0;
   if (moving) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
-    speed = protecting ? baseSpeed * 0.68 : (keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed);
+    if (skillActive > 0 && currentPlayer.skillType === 'speed') speed = baseSpeed * 1.2;
+    else if (protecting) speed = baseSpeed * (skillActive > 0 && currentPlayer.skillType === 'strength' ? 0.82 : 0.68);
+    else speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed;
     movement.normalize().multiplyScalar(speed * dt);
     player.position.add(movement);
     player.rotation.y = Math.atan2(movement.x, movement.z);
