@@ -449,7 +449,7 @@ function animate() {
     player.updateMatrixWorld(true);
     const activeArm = arms[dribbleHand > 0 ? 1 : 0];
     const handAnchor = activeArm.localToWorld(new THREE.Vector3(0, -0.72, 0));
-    resolveDribbleHandContact(ball.position, handAnchor);
+    resolveDribbleHandContact(ball.position, handAnchor, { maxReach: 0.42 + (100 - currentPlayer.handle) * 0.0015 });
   }
   ball.rotation.z += dt * 4.5;
 

@@ -64,6 +64,10 @@ assert.equal(resolveDribbleHandContact(reachableBall, hand), false, 'ball alread
 const looseBall = { x: 1.5, y: 1.2, z: 0 };
 assert.equal(resolveDribbleHandContact(looseBall, hand), true, 'ball outside the hand reach should be constrained');
 assert.ok(Math.abs(Math.hypot(looseBall.x - hand.x, looseBall.y - hand.y, looseBall.z - hand.z) - 0.52) < 1e-8);
+const wideReachBall = { x: 1.1, y: 1.2, z: 0 };
+assert.equal(resolveDribbleHandContact(wideReachBall, hand, { maxReach: 0.7 }), false, 'larger reach should allow the same ball position');
+const tightReachBall = { x: 1.1, y: 1.2, z: 0 };
+assert.equal(resolveDribbleHandContact(tightReachBall, hand, { maxReach: 0.4 }), true, 'smaller reach should constrain the same ball position');
 const lowBall = { x: 1.5, y: 0.7, z: 0 };
 assert.equal(resolveDribbleHandContact(lowBall, hand), false, 'low ball should be free to complete its bounce');
 
