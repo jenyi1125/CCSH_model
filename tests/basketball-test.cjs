@@ -37,6 +37,7 @@ assert.match(source, /moveDefender/);
 assert.match(source, /resolvePlayerContact/);
 assert.match(source, /defender\.position/);
 assert.match(source, /crossedHoop/);
+assert.match(source, /addThreePointArc/);
 assert.match(source, /accuracyRadius/);
 assert.match(source, /legs\[0\]/);
 assert.match(pack, /basketball\/game\.js/);
