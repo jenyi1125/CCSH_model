@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { stepDribbleBall, crossoverBlend } from './ball-physics.js';
+const { stepDribbleBall, crossoverBlend } = require('./ball-physics.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
