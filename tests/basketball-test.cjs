@@ -8,6 +8,8 @@ const source = readFileSync('basketball/src/main.js', 'utf8');
 const html = readFileSync('basketball/index.html', 'utf8');
 const pack = readFileSync('scripts/package-pages.cjs', 'utf8');
 assert.match(html, /\.\/game\.js/);
+assert.match(html, /@media\(max-width:600px\)/, 'basketball HUD should adapt to narrow screens');
+assert.match(source, /addEventListener\('resize'/, 'renderer should update on viewport resize');
 assert.match(html, /charge-fill/);
 assert.match(html, /id="score"/);
 assert.match(html, /player-select/);
