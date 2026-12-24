@@ -127,7 +127,7 @@ function resolvePlayerBallCollision(ball, player, options = {}) {
 function resolveBlockCollision(ball, defender, options = {}) {
   if ((ball.age || 0) < (options.gracePeriod ?? 0.12)) return false;
   const dx = ball.x - defender.x;
-  const dy = ball.y - (options.centerY ?? 2.05);
+  const dy = ball.y - (options.centerY ?? (2.05 + (defender.y || 0)));
   const dz = ball.z - defender.z;
   const distance = Math.hypot(dx, dy, dz);
   const radius = options.radius ?? 0.68;

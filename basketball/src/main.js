@@ -97,6 +97,16 @@ defender.add(defenderHead);
 const defenderShorts = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.18, 3, 8), new THREE.MeshStandardMaterial({ color: '#202a38' }));
 defenderShorts.position.y = 0.85;
 defender.add(defenderShorts);
+const defenderArms = [];
+for (const side of [-1, 1]) {
+  const armPivot = new THREE.Group();
+  armPivot.position.set(side * 0.44, 1.9, 0);
+  const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.52, 3, 8), new THREE.MeshStandardMaterial({ color: '#bd805d' }));
+  arm.position.y = -0.3;
+  armPivot.add(arm);
+  defender.add(armPivot);
+  defenderArms.push(armPivot);
+}
 scene.add(defender);
 defender.position.set(0, 0, 5);
 
@@ -387,6 +397,9 @@ function animate() {
     player.position.x - defender.position.x,
     player.position.z - defender.position.z
   );
+  const contesting = Boolean(shot && Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z) < 2.8);
+  defender.position.y = contesting ? 0.28 : 0;
+  for (const arm of defenderArms) arm.rotation.x = contesting ? -1.05 : 0;
 
   const gait = moving ? Math.sin(elapsed * (speed > 5 ? 13 : 9)) * 0.62 : 0;
   legs[0].rotation.x = gait;
