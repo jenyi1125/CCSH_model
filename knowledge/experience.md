@@ -207,3 +207,5 @@
 - Three.js renderer 在 resize 時同步更新相機 aspect、projection matrix 與畫布尺寸；HUD 以 CSS media query 調整提示文字換行與寬度。
 - **適用範圍：** WebGL／Canvas 遊戲的視窗尺寸變更與基本響應式 UI；單元測試可先檢查 resize handler 和 media query 是否存在。
 - **注意：** 靜態測試不等於真實裝置驗收；仍需在不同桌面視窗、手機觸控與瀏覽器 DPR 下實際測試。
+
+- 後續將 loose-ball 拾回條件抽成 `canPickupLooseBall`，把最短自由球時間、玩家中心高度與拾取半徑集中為可覆寫參數，讓拾取邊界可用純函式測試。
