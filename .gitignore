@@ -1,8 +1,0 @@
-node_modules/
-references/inbox/
-references/
-dist/
-.DS_Store
-.env
-.env.*
-*.log

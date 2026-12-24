@@ -5,3 +5,7 @@ fs.rmSync(dir, {recursive: true, force: true})
 fs.mkdirSync(dir)
 for (const file of ['index.html','campus.js']) fs.copyFileSync(file, path.join(dir,file))
 fs.copyFileSync('node_modules/three/LICENSE',path.join(dir,'three-LICENSE.txt'))
+
+fs.mkdirSync(path.join(dir,'basketball'), {recursive:true})
+fs.copyFileSync('basketball/index.html', path.join(dir,'basketball/index.html'))
+require('node:child_process').execFileSync('npx', ['esbuild', 'basketball/src/main.js', '--bundle', '--minify', '--outfile=dist/basketball/game.js'], {stdio:'inherit'})

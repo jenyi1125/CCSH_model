@@ -2,6 +2,10 @@
 
 [開啟線上校園](https://timcsy.github.io/CCSH_model/)　·　[部署紀錄](https://github.com/timcsy/CCSH_model/actions/workflows/pages.yml)
 
+## 3D 籃球遊戲
+
+[開啟籃球原型](./basketball/) · [開發計畫](knowledge/plan.md) · [開發經驗](knowledge/experience.md)
+
 ## 建模工作區
 
 [建模進度](docs/建模進度.md) · [待拍攝清單](docs/待拍攝清單.md) · [建築尺寸紀錄](docs/建築尺寸紀錄.md) · [素材分析紀錄](docs/素材分析紀錄.md)
