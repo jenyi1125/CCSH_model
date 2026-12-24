@@ -3,6 +3,7 @@ const { readFileSync } = require('node:fs');
 const { resolveDribbleHandContact, stepDribbleBall, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
 const roster = require('../basketball/src/players.js');
 const court = require('../basketball/src/court-config.js');
+const audio = require('../basketball/src/audio.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
 const html = readFileSync('basketball/index.html', 'utf8');

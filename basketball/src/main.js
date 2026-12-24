@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 const COURT = require('./court-config.js');
+const audio = require('./audio.js');
 const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
@@ -211,6 +212,7 @@ const scoreElement = document.querySelector('#score');
 const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
 addEventListener('keydown', (event) => {
+  audio.unlockAudio();
   if (event.code === 'KeyP' && !gameOver) {
     paused = !paused;
     keys.clear();
@@ -273,6 +275,7 @@ addEventListener('keyup', (event) => {
   if (event.code === 'KeyR') postingUp = false;
   if (event.code === 'Space' && charging) {
     charging = false;
+    audio.playShot();
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     const hoopZForShot = direction.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
     const directionToHoop = hoopZForShot - player.position.z;
@@ -430,6 +433,7 @@ function animate() {
     resolvePlayerBallCollision(shot, player.position);
     if (!shot.blocked && resolveBlockCollision(shot, defender.position)) {
       shot.blocked = true;
+      audio.playBlock();
       if (feedbackElement) {
         feedbackElement.textContent = '遭到阻攻';
         feedbackElement.hidden = false;
@@ -442,6 +446,7 @@ function animate() {
     if (!shot.scored && !shot.blocked && crossedHoop(previous, shot, hoopZ, shot.accuracyRadius)) {
       shot.scored = true;
       score += shot.points;
+      audio.playScore();
       if (scoreElement) scoreElement.textContent = String(score);
       if (feedbackElement) {
         feedbackElement.textContent = `命中 +${shot.points}`;
@@ -483,6 +488,7 @@ function animate() {
     ball.position.set(looseBall.x, looseBall.y, looseBall.z);
     if (canPickupLooseBall(looseBall, player.position)) {
       looseBall = null;
+      audio.playPickup();
       ballState.y = 1.05;
       ballState.vy = -1.8;
       if (feedbackElement) {
@@ -492,7 +498,9 @@ function animate() {
       }
     }
   } else {
+    const ballWasFalling = ballState.y > 0.25 && ballState.vy < 0;
     stepDribbleBall(ballState, dt);
+    if (ballWasFalling && ballState.y <= 0.25) audio.playDribble();
     const cross = crossoverBlend(crossTimer);
     const trickDuration = trickType === 'hesitation' ? 0.36 : 0.42;
     const trickBlend = trickTimer > 0 ? Math.sin((1 - trickTimer / trickDuration) * Math.PI) : 0;
@@ -533,6 +541,7 @@ function animate() {
         age: 0
       };
       stealCooldown = 3.5;
+      audio.playSteal();
       if (feedbackElement) {
         feedbackElement.textContent = '被抄截！追球搶回來';
         feedbackElement.hidden = false;
