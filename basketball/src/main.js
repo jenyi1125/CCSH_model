@@ -283,11 +283,11 @@ addEventListener('keydown', (event) => {
     return;
   }
   if (gameOver || paused || possession.phase !== 'live') return;
-  if (event.code === 'KeyG' && !keys.has(event.code) && !shot && !looseBall && skillCooldown <= 0) {
+  if (event.code === 'KeyG' && !keys.has(event.code) && !shot && !looseBall && skillCooldown <= 0 && canControlBall(possession, 'player')) {
     skillActive = 5;
     skillCooldown = 15;
   }
-  if (event.code === 'KeyZ' && !keys.has(event.code) && !shot && !looseBall) {
+  if (event.code === 'KeyZ' && !keys.has(event.code) && !shot && !looseBall && canControlBall(possession, 'player')) {
     const hoopZ = player.position.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
     const sign = Math.sign(hoopZ - player.position.z) || 1;
     const start = { x: player.position.x, y: 1.8, z: player.position.z + sign * 0.35 };
@@ -303,23 +303,23 @@ addEventListener('keydown', (event) => {
       }
     }
   }
-  if (event.code === 'Space' && !keys.has(event.code) && !shot && !looseBall) {
+  if (event.code === 'Space' && !keys.has(event.code) && !shot && !looseBall && canControlBall(possession, 'player')) {
     charging = true;
     charge = 0;
   }
-  if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot && !looseBall) {
+  if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot && !looseBall && canControlBall(possession, 'player')) {
     trickType = event.code === 'KeyE' ? 'behind' : 'between';
     trickTimer = 0.42;
     dribbleHand *= -1;
   }
-  if (event.code === 'KeyX' && !keys.has(event.code) && !shot && !looseBall) {
+  if (event.code === 'KeyX' && !keys.has(event.code) && !shot && !looseBall && canControlBall(possession, 'player')) {
     trickType = 'hesitation';
     trickTimer = 0.36;
     defenderStun = Math.max(defenderStun, getHesitationStunDuration(currentPlayer.handle));
   }
   if (event.code === 'KeyF' && !shot && !looseBall && canControlBall(possession, 'player')) protecting = true;
   if (event.code === 'KeyR' && !shot && !looseBall && canControlBall(possession, 'player')) postingUp = true;
-  if (event.code === 'KeyC' && !keys.has(event.code) && !shot && !looseBall) {
+  if (event.code === 'KeyC' && !keys.has(event.code) && !shot && !looseBall && canControlBall(possession, 'player')) {
     dribbleHand *= -1;
     crossTimer = 0.34;
     defenderStun = Math.max(defenderStun, getCrossoverStunDuration(currentPlayer.handle));
@@ -565,7 +565,8 @@ function animate() {
         feedbackElement.hidden = false;
         feedbackTimer = 1.1;
       }
-      if (!shot.scored) {
+      const missedShot = !shot.scored;
+      if (missedShot) {
         looseBall = {
           x: shot.x,
           y: Math.max(0.25, shot.y),
@@ -576,10 +577,15 @@ function animate() {
           age: 0
         };
       }
-      const missedShot = !shot.scored;
       shot = null;
-      if (missedShot) startInbound('defender', '投籃未進');
-      else if (!looseBall) { ballState.y = 1.05; ballState.vy = -1.8; }
+      if (missedShot) {
+        const rebound = looseBall;
+        startInbound('defender', '投籃未進');
+        looseBall = rebound;
+      } else {
+        ballState.y = 1.05; ballState.vy = -1.8;
+        startInbound('defender', '成功得分');
+      }
     }
   } else if (looseBall && possession.team === 'player') {
     stepLooseBall(looseBall, dt);
