@@ -434,6 +434,7 @@ function animate() {
     player.position.x = previousPlayerPosition.x;
     player.position.z = previousPlayerPosition.z;
     foulCooldown = 2.5;
+    stealCooldown = Math.max(stealCooldown, 1.2);
     if (feedbackElement) {
       feedbackElement.textContent = '進攻犯規：切入撞上已站位防守者';
       feedbackElement.hidden = false;
