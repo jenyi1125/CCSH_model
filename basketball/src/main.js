@@ -145,6 +145,9 @@ for (const side of [-1, 1]) {
   const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.5, 3, 8), skin);
   arm.position.y = -0.32;
   armPivot.add(arm);
+  const handMesh = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), skin);
+  handMesh.position.y = -0.69;
+  armPivot.add(handMesh);
   player.add(armPivot);
   arms.push(armPivot);
 }
@@ -385,8 +388,9 @@ function animate() {
   legs[0].rotation.x = gait;
   legs[1].rotation.x = -gait;
   const shootingPose = charging ? 0.9 + charge * 0.45 : (shotAnimationTimer > 0 ? 1.2 : 0);
-  arms[0].rotation.x = shootingPose ? -shootingPose : -gait * 0.65;
-  arms[1].rotation.x = shootingPose ? -shootingPose : gait * 0.65;
+  const dribbleArmAngle = THREE.MathUtils.clamp((1.1 - ballState.y) * 0.65, -0.2, 0.55);
+  arms[0].rotation.x = shootingPose ? -shootingPose : (dribbleHand < 0 && !shot ? dribbleArmAngle : -gait * 0.65);
+  arms[1].rotation.x = shootingPose ? -shootingPose : (dribbleHand > 0 && !shot ? dribbleArmAngle : gait * 0.65);
   arms[0].rotation.z = postingUp ? 0.42 : 0;
   arms[1].rotation.z = postingUp ? -0.42 : 0;
 
