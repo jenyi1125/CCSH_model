@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 const { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
+const { moveDefender } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -69,6 +70,20 @@ for (const z of [-11.8, 11.8]) {
 
 const player = new THREE.Group();
 scene.add(player);
+
+const defender = new THREE.Group();
+const defenderBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.65, 4, 10), new THREE.MeshStandardMaterial({ color: '#a7353d' }));
+defenderBody.position.y = 1.5;
+defender.add(defenderBody);
+const defenderHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), skin);
+defenderHead.position.y = 2.3;
+defender.add(defenderHead);
+const defenderShorts = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.18, 3, 8), new THREE.MeshStandardMaterial({ color: '#202a38' }));
+defenderShorts.position.y = 0.85;
+defender.add(defenderShorts);
+scene.add(defender);
+defender.position.set(0, 0, 5);
+
 const jersey = new THREE.MeshStandardMaterial({ color: '#2368a0' });
 const skin = new THREE.MeshStandardMaterial({ color: '#bd805d' });
 const shorts = new THREE.MeshStandardMaterial({ color: '#182b49' });
@@ -249,6 +264,25 @@ function animate() {
   }
   player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
+
+  const defendingHoopZ = player.position.z >= 0 ? 13.05 : -13.05;
+  const defendSign = Math.sign(defendingHoopZ - player.position.z) || 1;
+  const defendTarget = {
+    x: THREE.MathUtils.clamp(player.position.x, -6.2, 6.2),
+    z: player.position.z + defendSign * 2.0
+  };
+  const defenderPose = moveDefender(
+    { x: defender.position.x, z: defender.position.z },
+    defendTarget,
+    dt,
+    3.8
+  );
+  defender.position.x = defenderPose.x;
+  defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -12.5, 12.5);
+  defender.rotation.y = Math.atan2(
+    player.position.x - defender.position.x,
+    player.position.z - defender.position.z
+  );
 
   const gait = moving ? Math.sin(elapsed * (speed > 5 ? 13 : 9)) * 0.62 : 0;
   legs[0].rotation.x = gait;
