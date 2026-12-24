@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 const { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend } = require('./ball-physics.js');
+const roster = require('./players.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -71,6 +72,25 @@ scene.add(player);
 const jersey = new THREE.MeshStandardMaterial({ color: '#2368a0' });
 const skin = new THREE.MeshStandardMaterial({ color: '#bd805d' });
 const shorts = new THREE.MeshStandardMaterial({ color: '#182b49' });
+let currentPlayer = roster[0];
+const playerSelect = document.querySelector('#player-select');
+const playerStats = document.querySelector('#player-stats');
+function applyPlayer(id) {
+  currentPlayer = roster.find((item) => item.id === id) || roster[0];
+  jersey.color.set(currentPlayer.color);
+  if (playerStats) playerStats.textContent = `速度 ${currentPlayer.speed} · 投籃 ${currentPlayer.shooting} · 控球 ${currentPlayer.handle} · ${currentPlayer.skill}`;
+}
+if (playerSelect) {
+  roster.forEach((item) => {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.name;
+    playerSelect.append(option);
+  });
+  playerSelect.addEventListener('change', () => applyPlayer(playerSelect.value));
+  playerSelect.value = currentPlayer.id;
+}
+applyPlayer(currentPlayer.id);
 const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.65, 4, 10), jersey);
 torso.position.y = 1.55;
 player.add(torso);
@@ -146,8 +166,8 @@ addEventListener('keyup', (event) => {
   if (event.code === 'Space' && charging) {
     charging = false;
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const speed = 8.8 + charge * 7.2;
-    const angle = THREE.MathUtils.degToRad(52);
+    const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500);
+    const angle = THREE.MathUtils.degToRad(47 + currentPlayer.shooting * 0.05);
     shot = {
       x: player.position.x + direction.x * 0.35,
       y: 1.45,
@@ -194,7 +214,8 @@ function animate() {
   const moving = movement.lengthSq() > 0;
   let speed = 0;
   if (moving) {
-    speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 8 : 5;
+    const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
+    speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed;
     movement.normalize().multiplyScalar(speed * dt);
     player.position.add(movement);
     player.rotation.y = Math.atan2(movement.x, movement.z);
