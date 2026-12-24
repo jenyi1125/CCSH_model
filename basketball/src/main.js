@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, stepProjectile, crossedHoop, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -247,6 +247,7 @@ addEventListener('keyup', (event) => {
       vy: speed * Math.sin(angle),
       vz: direction.z * speed * Math.cos(angle),
       age: 0,
+      hoopZ: hoopZForShot,
       points: getShotPoints(distanceToHoop),
       accuracyRadius: 0.23 * (1 - contest * 0.55)
     };
@@ -360,8 +361,10 @@ function animate() {
   if (shot) {
     const previous = { x: shot.x, y: shot.y, z: shot.z };
     stepProjectile(shot, dt);
+    const hoopZ = shot.hoopZ;
+    resolveRimCollision(shot, hoopZ);
+    resolveBackboardCollision(shot, hoopZ);
     ball.position.set(shot.x, shot.y, shot.z);
-    const hoopZ = shot.vz >= 0 ? 13.05 : -13.05;
     if (!shot.scored && crossedHoop(previous, shot, hoopZ, shot.accuracyRadius)) {
       shot.scored = true;
       score += shot.points;
