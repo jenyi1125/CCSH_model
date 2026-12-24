@@ -237,23 +237,23 @@ addEventListener('keydown', (event) => {
       }
     }
   }
-  if (event.code === 'Space' && !keys.has(event.code) && !shot) {
+  if (event.code === 'Space' && !keys.has(event.code) && !shot && !looseBall) {
     charging = true;
     charge = 0;
   }
-  if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot) {
+  if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot && !looseBall) {
     trickType = event.code === 'KeyE' ? 'behind' : 'between';
     trickTimer = 0.42;
     dribbleHand *= -1;
   }
-  if (event.code === 'KeyX' && !keys.has(event.code) && !shot) {
+  if (event.code === 'KeyX' && !keys.has(event.code) && !shot && !looseBall) {
     trickType = 'hesitation';
     trickTimer = 0.36;
     defenderStun = Math.max(defenderStun, getHesitationStunDuration(currentPlayer.handle));
   }
   if (event.code === 'KeyF' && !shot && !looseBall) protecting = true;
   if (event.code === 'KeyR' && !shot && !looseBall) postingUp = true;
-  if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
+  if (event.code === 'KeyC' && !keys.has(event.code) && !shot && !looseBall) {
     dribbleHand *= -1;
     crossTimer = 0.34;
     defenderStun = Math.max(defenderStun, getCrossoverStunDuration(currentPlayer.handle));
