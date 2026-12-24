@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -403,10 +403,18 @@ function animate() {
     stepProjectile(shot, dt);
     const hoopZ = shot.hoopZ;
     resolvePlayerBallCollision(shot, player.position);
+    if (!shot.blocked && resolveBlockCollision(shot, defender.position)) {
+      shot.blocked = true;
+      if (feedbackElement) {
+        feedbackElement.textContent = '遭到阻攻';
+        feedbackElement.hidden = false;
+        feedbackTimer = 1.2;
+      }
+    }
     resolveRimCollision(shot, hoopZ);
     resolveBackboardCollision(shot, hoopZ);
     ball.position.set(shot.x, shot.y, shot.z);
-    if (!shot.scored && crossedHoop(previous, shot, hoopZ, shot.accuracyRadius)) {
+    if (!shot.scored && !shot.blocked && crossedHoop(previous, shot, hoopZ, shot.accuracyRadius)) {
       shot.scored = true;
       score += shot.points;
       if (scoreElement) scoreElement.textContent = String(score);
@@ -423,7 +431,7 @@ function animate() {
       }
     }
     if (shot.y <= 0.25 || shot.age > 3.2) {
-      if (!shot.scored && feedbackElement) {
+      if (!shot.scored && !shot.blocked && feedbackElement) {
         feedbackElement.textContent = '未命中';
         feedbackElement.hidden = false;
         feedbackTimer = 1.1;

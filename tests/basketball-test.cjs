@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { resolveDribbleHandContact, stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
+const { resolveDribbleHandContact, stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
 const roster = require('../basketball/src/players.js');
 const { getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
@@ -52,6 +52,8 @@ assert.match(source, /crossedHoop/);
 assert.match(source, /resolveRimCollision/);
 assert.match(source, /resolveBackboardCollision/);
 assert.match(source, /resolvePlayerBallCollision/);
+assert.match(source, /resolveBlockCollision/);
+assert.match(source, /遭到阻攻/);
 assert.match(source, /resolveDribbleHandContact/);
 assert.match(source, /handMesh/);
 assert.match(source, /dribbleArmAngle/);
@@ -102,6 +104,11 @@ assert.ok(rimBall.vx > 0, 'rim contact must reflect incoming horizontal velocity
 const boardBall = { x: 0, y: 3.1, z: 13.75, vx: 0, vy: 0, vz: 3, previous: { x: 0, y: 3.1, z: 13.6 } };
 assert.equal(resolveBackboardCollision(boardBall, 13.05), true);
 assert.ok(boardBall.vz < 0, 'backboard contact must reverse forward velocity');
+const blockBall = { x: 0.5, y: 2.05, z: 0, vx: -3, vy: 0, vz: 0, age: 0.3 };
+assert.equal(resolveBlockCollision(blockBall, { x: 0, z: 0 }), true, 'defender should block a shot entering its reach');
+assert.ok(blockBall.vx > 0, 'block contact should deflect the incoming ball');
+const protectedShot = { x: 0.5, y: 2.05, z: 0, vx: -3, vy: 0, vz: 0, age: 0.05 };
+assert.equal(resolveBlockCollision(protectedShot, { x: 0, z: 0 }), false, 'block grace period should prevent an immediate launch collision');
 const playerHit = { x: 0.6, y: 1.25, z: 0, vx: -2, vy: 0, vz: 0, age: 0.3 };
 assert.equal(resolvePlayerBallCollision(playerHit, { x: 0, z: 0 }), true);
 assert.ok(playerHit.vx > 0, 'player body contact must deflect the ball');
