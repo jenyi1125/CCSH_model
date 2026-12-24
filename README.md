@@ -6,6 +6,13 @@
 
 [開啟籃球原型](./basketball/) · [開發計畫](knowledge/plan.md) · [開發經驗](knowledge/experience.md)
 
+### 籃球原型操作
+
+- `WASD` 移動、`Shift` 加速、滑鼠拖曳調整視角。
+- `C` Crossover、`E` 背後運球、`Q` 胯下運球、`F` 護球。
+- 按住／放開 `Space` 蓄力投籃、`G` 招牌技能、`P` 暫停。
+- 先得到 11 分獲勝；可在右上角切換 11 名球員。速度與投籃能力會影響操作。
+
 ## 建模工作區
 
 [建模進度](docs/建模進度.md) · [待拍攝清單](docs/待拍攝清單.md) · [建築尺寸紀錄](docs/建築尺寸紀錄.md) · [素材分析紀錄](docs/素材分析紀錄.md)
@@ -20,6 +27,7 @@
 | `data/campus.json` | 衛星底圖尺寸、比例與原點 |
 | `data/buildings/roofs.json` | 十組建築名稱、屋頂邊界與樓層 |
 | `src/main.js` | 校園場景、建築、操場與漫遊控制 |
+| `basketball/` | 獨立 3D 籃球遊戲原型與球員／物理模組 |
 | `src/finishes.js` | 材質與日照 |
 | `scripts/` | Pages 打包、截圖、鳥瞰與衛星比對工具 |
 | `tests/` | 漫遊碰撞、廣場階梯及跑道測試 |
@@ -33,7 +41,7 @@
 ## 建置與發布
 使用 Node.js 24 和 Chrome。首次執行 npm ci，再執行 npm run build:pages 及 npm test。推送至 main 後，GitHub Actions 通過測試才會部署 dist 到 Pages。也可在 Actions 選擇 Deploy campus to GitHub Pages，從 main 手動執行。
 
-儲存庫與網站均為公開。dist 只包含 index.html、campus.js 和 Three.js 授權文字。references 內的照片、地圖、預覽與比較頁是本機工作資料，未上傳到 GitHub。以下歷史紀錄中的本機連結僅在原始工作區可用。
+儲存庫與網站均為公開。dist 包含校園漫遊入口、campus.js、籃球遊戲子目錄及 Three.js 授權文字。references 內的照片、地圖、預覽與比較頁是本機工作資料，未上傳到 GitHub。以下歷史紀錄中的本機連結僅在原始工作區可用。
 用 Chrome 開啟 index.html，離線可用。WASD 移動，拖曳轉頭，Shift 快走，M 切換鳥瞰。編輯 src/main.js 後執行 npm run build。原始照片放 references/inbox，不會自動上傳。
 
 ## 依據與限制
