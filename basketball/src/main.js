@@ -170,6 +170,7 @@ let crossTimer = 0;
 let trickTimer = 0;
 let trickType = '';
 let protecting = false;
+let postingUp = false;
 let drag = false;
 let lastX = 0;
 let charging = false;
@@ -210,6 +211,7 @@ addEventListener('keydown', (event) => {
     dribbleHand *= -1;
   }
   if (event.code === 'KeyF' && !shot) protecting = true;
+  if (event.code === 'KeyR' && !shot) postingUp = true;
   if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
     dribbleHand *= -1;
     crossTimer = 0.34;
@@ -224,6 +226,7 @@ addEventListener('keydown', (event) => {
 addEventListener('keyup', (event) => {
   keys.delete(event.code);
   if (event.code === 'KeyF') protecting = false;
+  if (event.code === 'KeyR') postingUp = false;
   if (event.code === 'Space' && charging) {
     charging = false;
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -312,13 +315,15 @@ function animate() {
   let speed = 0;
   if (moving && !gameOver) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
-    if (skillActive > 0 && currentPlayer.skillType === 'speed') speed = baseSpeed * 1.2;
+    if (postingUp) speed = baseSpeed * 0.55;
+    else if (skillActive > 0 && currentPlayer.skillType === 'speed') speed = baseSpeed * 1.2;
     else if (protecting) speed = baseSpeed * (skillActive > 0 && currentPlayer.skillType === 'strength' ? 0.82 : 0.68);
     else speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed;
     movement.normalize().multiplyScalar(speed * dt);
     player.position.add(movement);
     player.rotation.y = Math.atan2(movement.x, movement.z);
   }
+  if (postingUp) player.rotation.y = player.position.z >= 0 ? Math.PI : 0;
   player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
 
@@ -336,7 +341,7 @@ function animate() {
   );
   defender.position.x = defenderPose.x;
   defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -12.5, 12.5);
-  resolvePlayerContact(player.position, defender.position, protecting ? 1.0 : 0.84);
+  resolvePlayerContact(player.position, defender.position, (protecting || postingUp) ? 1.0 : 0.84);
   player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
   defender.rotation.y = Math.atan2(
@@ -349,6 +354,8 @@ function animate() {
   legs[1].rotation.x = -gait;
   arms[0].rotation.x = -gait * 0.65;
   arms[1].rotation.x = gait * 0.65;
+  arms[0].rotation.z = postingUp ? 0.42 : 0;
+  arms[1].rotation.z = postingUp ? -0.42 : 0;
 
   if (shot) {
     const previous = { x: shot.x, y: shot.y, z: shot.z };
@@ -382,6 +389,7 @@ function animate() {
     if (trickType === 'between') { forwardShift += trickBlend * 0.3; verticalShift -= trickBlend * 0.18; }
     if (trickTimer > 0) handSide *= 1 - trickBlend * 1.8;
     if (protecting) { handSide *= 0.55; forwardShift -= 0.24; verticalShift -= 0.05; }
+    if (postingUp) { handSide *= 0.45; forwardShift -= 0.2; verticalShift += 0.08; }
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const forwardOffset = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     ball.position.copy(player.position)
