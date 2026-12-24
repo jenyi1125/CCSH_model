@@ -75,7 +75,7 @@ const defender = new THREE.Group();
 const defenderBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.65, 4, 10), new THREE.MeshStandardMaterial({ color: '#a7353d' }));
 defenderBody.position.y = 1.5;
 defender.add(defenderBody);
-const defenderHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), skin);
+const defenderHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), new THREE.MeshStandardMaterial({ color: '#bd805d' }));
 defenderHead.position.y = 2.3;
 defender.add(defenderHead);
 const defenderShorts = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 0.18, 3, 8), new THREE.MeshStandardMaterial({ color: '#202a38' }));
