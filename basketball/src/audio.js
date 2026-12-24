@@ -1,4 +1,5 @@
 let audioContext = null;
+let muted = false;
 
 function getContext() {
   const AudioContextType = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -13,6 +14,7 @@ function getContext() {
 }
 
 function tone(frequency, duration, options = {}) {
+  if (muted) return false;
   const context = getContext();
   if (!context) return false;
   try {
@@ -37,6 +39,15 @@ function tone(frequency, duration, options = {}) {
 
 function unlockAudio() {
   getContext();
+}
+
+function setMuted(value) {
+  muted = Boolean(value);
+  return muted;
+}
+
+function isMuted() {
+  return muted;
 }
 
 function playDribble() {
@@ -65,4 +76,4 @@ function playPickup() {
   tone(620, 0.13, { type: 'sine', volume: 0.03 });
 }
 
-module.exports = { unlockAudio, playDribble, playShot, playScore, playBlock, playSteal, playPickup };
+module.exports = { setMuted, isMuted, unlockAudio, playDribble, playShot, playScore, playBlock, playSteal, playPickup };

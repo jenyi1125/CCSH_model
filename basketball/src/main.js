@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 const COURT = require('./court-config.js');
 const audio = require('./audio.js');
+const soundToggle = document.querySelector('#sound-toggle');
+if (soundToggle) {
+  soundToggle.addEventListener('click', () => {
+    const muted = audio.setMuted(!audio.isMuted());
+    soundToggle.textContent = muted ? '音效：關' : '音效：開';
+    if (!muted) audio.unlockAudio();
+  });
+}
 const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
