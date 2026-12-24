@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
+const { resolveDribbleHandContact, stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
 const roster = require('../basketball/src/players.js');
 const { moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
@@ -54,6 +54,16 @@ assert.match(source, /addThreePointArc/);
 assert.match(source, /accuracyRadius/);
 assert.match(source, /legs\[0\]/);
 assert.match(pack, /basketball\/game\.js/);
+
+const hand = { x: 0.5, y: 1.2, z: 0 };
+const reachableBall = { x: 0.7, y: 1.15, z: 0 };
+assert.equal(resolveDribbleHandContact(reachableBall, hand), false, 'ball already within hand reach should remain unchanged');
+const looseBall = { x: 1.5, y: 1.2, z: 0 };
+assert.equal(resolveDribbleHandContact(looseBall, hand), true, 'ball outside the hand reach should be constrained');
+assert.ok(Math.abs(Math.hypot(looseBall.x - hand.x, looseBall.y - hand.y, looseBall.z - hand.z) - 0.52) < 1e-8);
+const lowBall = { x: 1.5, y: 0.7, z: 0 };
+assert.equal(resolveDribbleHandContact(lowBall, hand), false, 'low ball should be free to complete its bounce');
+
 const dribble = { y: 0.26, vy: -2 };
 stepDribbleBall(dribble, 0.016);
 assert.ok(dribble.y >= 0.25, 'dribble ball must not pass through the floor');

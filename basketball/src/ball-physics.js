@@ -13,6 +13,23 @@ function stepDribbleBall(state, dt, options = {}) {
   return state;
 }
 
+
+function resolveDribbleHandContact(ball, hand, options = {}) {
+  const contactWindow = options.contactWindow ?? 0.2;
+  const maxReach = options.maxReach ?? 0.52;
+  if (ball.y < hand.y - contactWindow) return false;
+  const dx = ball.x - hand.x;
+  const dy = ball.y - hand.y;
+  const dz = ball.z - hand.z;
+  const distance = Math.hypot(dx, dy, dz);
+  if (distance <= maxReach || distance < 0.0001) return false;
+  const scale = maxReach / distance;
+  ball.x = hand.x + dx * scale;
+  ball.y = hand.y + dy * scale;
+  ball.z = hand.z + dz * scale;
+  return true;
+}
+
 function stepProjectile(state, dt, gravity = 9.81) {
   const step = Math.min(Math.max(dt, 0), 0.05);
   state.previous = { x: state.x, y: state.y, z: state.z };
@@ -135,4 +152,4 @@ function crossoverBlend(remaining, duration = 0.34) {
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend };
+module.exports = { resolveDribbleHandContact, stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend };

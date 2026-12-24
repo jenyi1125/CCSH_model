@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -442,6 +442,10 @@ function animate() {
       .addScaledVector(side, handSide)
       .addScaledVector(forwardOffset, forwardShift);
     ball.position.y = ballState.y + verticalShift;
+    player.updateMatrixWorld(true);
+    const activeArm = arms[dribbleHand > 0 ? 1 : 0];
+    const handAnchor = activeArm.localToWorld(new THREE.Vector3(0, -0.72, 0));
+    resolveDribbleHandContact(ball.position, handAnchor);
   }
   ball.rotation.z += dt * 4.5;
 
