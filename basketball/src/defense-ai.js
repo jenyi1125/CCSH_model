@@ -20,6 +20,16 @@ function moveDefender(state, target, dt, speed = 4) {
   return state;
 }
 
+
+function attemptSteal(ball, defender, handle = 50, options = {}) {
+  if (options.protecting || options.postingUp || (options.cooldown ?? 0) > 0) return false;
+  if (ball.y > (options.maxBallHeight ?? 0.82)) return false;
+  const distance = Math.hypot(ball.x - defender.x, ball.z - defender.z);
+  const control = Math.max(0, Math.min(100, Number(handle) || 0));
+  const reach = (options.baseReach ?? 1.7) - control * 0.003;
+  return distance < reach;
+}
+
 function resolvePlayerContact(player, defender, minDistance = 0.84) {
   let dx = player.x - defender.x;
   let dz = player.z - defender.z;
@@ -36,4 +46,4 @@ function resolvePlayerContact(player, defender, minDistance = 0.84) {
   return true;
 }
 
-module.exports = { getHesitationStunDuration, getCrossoverStunDuration, moveDefender, resolvePlayerContact };
+module.exports = { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact };

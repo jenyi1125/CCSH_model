@@ -2,7 +2,7 @@ import * as THREE from 'three';
 const COURT = require('./court-config.js');
 const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
-const { getHesitationStunDuration, getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
+const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -193,6 +193,7 @@ let charge = 0;
 let score = 0;
 let shot = null;
 let looseBall = null;
+let stealCooldown = 0;
 let shotAnimationTimer = 0;
 let jumpTimer = 0;
 let feedbackTimer = 0;
@@ -333,6 +334,7 @@ if (restartButton) {
     ballState.vy = -1.8;
     dribbleHand = 1;
     defenderStun = 0;
+    stealCooldown = 0;
     skillActive = 0;
     skillCooldown = 0;
   });
@@ -348,6 +350,7 @@ function animate() {
   crossTimer = Math.max(0, crossTimer - dt);
   skillActive = Math.max(0, skillActive - dt);
   defenderStun = Math.max(0, defenderStun - dt);
+  stealCooldown = Math.max(0, stealCooldown - dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
   shotAnimationTimer = Math.max(0, shotAnimationTimer - dt);
   jumpTimer = Math.max(0, jumpTimer - dt);
@@ -389,7 +392,7 @@ function animate() {
   const defendSign = Math.sign(defendingHoopZ - player.position.z) || 1;
   const defendTarget = {
     x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
-    z: player.position.z + defendSign * 2.0
+    z: player.position.z + defendSign * 1.6
   };
   const defenderPose = gameOver || defenderStun > 0 ? { x: defender.position.x, z: defender.position.z } : moveDefender(
     { x: defender.position.x, z: defender.position.z },
@@ -488,7 +491,7 @@ function animate() {
       ballState.y = 1.05;
       ballState.vy = -1.8;
       if (feedbackElement) {
-        feedbackElement.textContent = '搶到籃板，重新控制球';
+        feedbackElement.textContent = '撿回球權，繼續進攻';
         feedbackElement.hidden = false;
         feedbackTimer = 1.2;
       }
@@ -517,6 +520,30 @@ function animate() {
     const activeArm = arms[dribbleHand > 0 ? 1 : 0];
     const handAnchor = activeArm.localToWorld(new THREE.Vector3(0, -0.72, 0));
     resolveDribbleHandContact(ball.position, handAnchor, { maxReach: 0.42 + (100 - currentPlayer.handle) * 0.0015 });
+    if (attemptSteal(ball.position, defender.position, currentPlayer.handle, {
+      protecting,
+      postingUp,
+      cooldown: stealCooldown
+    })) {
+      const awayX = ball.position.x - defender.position.x;
+      const awayZ = ball.position.z - defender.position.z;
+      const awayLength = Math.hypot(awayX, awayZ) || 1;
+      looseBall = {
+        x: ball.position.x,
+        y: Math.max(0.25, ball.position.y),
+        z: ball.position.z,
+        vx: awayX / awayLength * 2.1,
+        vy: 1.25,
+        vz: awayZ / awayLength * 2.1,
+        age: 0
+      };
+      stealCooldown = 3.5;
+      if (feedbackElement) {
+        feedbackElement.textContent = '被抄截！追球搶回來';
+        feedbackElement.hidden = false;
+        feedbackTimer = 1.2;
+      }
+    }
   }
   ball.rotation.z += dt * 4.5;
 
