@@ -75,6 +75,8 @@ assert.match(source, /currentPlayer\.dunk/);
 assert.match(source, /currentPlayer\.strength/);
 assert.match(source, /currentPlayer\.handle/);
 assert.match(source, /moveDefender/);
+assert.match(source, /looseBall \? \{ x: looseBall\.x, z: looseBall\.z \}/);
+assert.match(source, /looseBall \? 4\.5 : 3\.8/);
 assert.match(source, /resolvePlayerContact/);
 assert.match(source, /attemptSteal/);
 assert.match(source, /isOffensiveFoul/);

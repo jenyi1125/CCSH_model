@@ -436,15 +436,17 @@ function animate() {
 
   const defendingHoopZ = player.position.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
   const defendSign = Math.sign(defendingHoopZ - player.position.z) || 1;
-  const defendTarget = {
-    x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
-    z: player.position.z + defendSign * 1.6
-  };
+  const defendTarget = looseBall
+    ? { x: looseBall.x, z: looseBall.z }
+    : {
+        x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
+        z: player.position.z + defendSign * 1.6
+      };
   const defenderPose = gameOver || defenderStun > 0 ? { x: defender.position.x, z: defender.position.z } : moveDefender(
     { x: defender.position.x, z: defender.position.z },
     defendTarget,
     dt,
-    3.8
+    looseBall ? 4.5 : 3.8
   );
   defender.position.x = defenderPose.x;
   defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -COURT.defenderLimitZ, COURT.defenderLimitZ);
@@ -466,7 +468,7 @@ function animate() {
     player.position.x - defender.position.x,
     player.position.z - defender.position.z
   );
-  const contesting = Boolean(shot && Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z) < 2.8);
+  const contesting = Boolean((shot || looseBall) && Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z) < 2.8);
   defender.position.y = contesting ? 0.28 : 0;
   for (const arm of defenderArms) arm.rotation.x = contesting ? -1.05 : 0;
 
