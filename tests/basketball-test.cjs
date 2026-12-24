@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
-const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getShotPoints, crossoverBlend } = require('../basketball/src/ball-physics.js');
 const roster = require('../basketball/src/players.js');
 const { moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
@@ -41,6 +41,7 @@ assert.match(source, /defender\.position/);
 assert.match(source, /crossedHoop/);
 assert.match(source, /resolveRimCollision/);
 assert.match(source, /resolveBackboardCollision/);
+assert.match(source, /resolvePlayerBallCollision/);
 assert.match(source, /addThreePointArc/);
 assert.match(source, /accuracyRadius/);
 assert.match(source, /legs\[0\]/);
@@ -66,6 +67,9 @@ assert.ok(rimBall.vx > 0, 'rim contact must reflect incoming horizontal velocity
 const boardBall = { x: 0, y: 3.1, z: 13.75, vx: 0, vy: 0, vz: 3, previous: { x: 0, y: 3.1, z: 13.6 } };
 assert.equal(resolveBackboardCollision(boardBall, 13.05), true);
 assert.ok(boardBall.vz < 0, 'backboard contact must reverse forward velocity');
+const playerHit = { x: 0.6, y: 1.25, z: 0, vx: -2, vy: 0, vz: 0, age: 0.3 };
+assert.equal(resolvePlayerBallCollision(playerHit, { x: 0, z: 0 }), true);
+assert.ok(playerHit.vx > 0, 'player body contact must deflect the ball');
 assert.equal(crossedHoop({x:0.18,y:3.1,z:13.0},{x:0.18,y:2.8,z:13.0},13.05,0.1), false, 'defensive pressure can narrow the scoring window');
 const defender = { x: 0, z: 0 };
 moveDefender(defender, { x: 3, z: 0 }, 0.1, 4);
