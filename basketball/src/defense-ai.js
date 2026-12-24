@@ -16,7 +16,7 @@ function resolvePlayerContact(player, defender, minDistance = 0.84) {
   let distance = Math.hypot(dx, dz);
   if (distance >= minDistance) return false;
   if (distance < 0.001) {
-    dx = 1;
+    dx = 0.001;
     dz = 0;
     distance = 0.001;
   }
