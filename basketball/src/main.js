@@ -162,7 +162,7 @@ addEventListener('keydown', (event) => {
   }
   if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot) {
     trickType = event.code === 'KeyE' ? 'behind' : 'between';
-    trickTimer = currentPlayer.skillType === 'handle' && skillActive > 0 ? 0.52 : 0.42;
+    trickTimer = 0.42;
     dribbleHand *= -1;
   }
   if (event.code === 'KeyF' && !shot) protecting = true;
