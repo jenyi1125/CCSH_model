@@ -329,6 +329,7 @@ function animate() {
   elapsed += dt;
   crossTimer = Math.max(0, crossTimer - dt);
   skillActive = Math.max(0, skillActive - dt);
+  defenderStun = Math.max(0, defenderStun - dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
   shotAnimationTimer = Math.max(0, shotAnimationTimer - dt);
   jumpTimer = Math.max(0, jumpTimer - dt);
