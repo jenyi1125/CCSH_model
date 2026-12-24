@@ -55,6 +55,15 @@ function stepLooseBall(state, dt, options = {}) {
   return state;
 }
 
+
+function canPickupLooseBall(ball, player, options = {}) {
+  if ((ball.age || 0) < (options.minimumAge ?? 0.22)) return false;
+  const dx = ball.x - player.x;
+  const dy = ball.y - (options.playerCenterY ?? 0.9);
+  const dz = ball.z - player.z;
+  return Math.hypot(dx, dy, dz) < (options.radius ?? 0.95);
+}
+
 function stepProjectile(state, dt, gravity = 9.81) {
   const step = Math.min(Math.max(dt, 0), 0.05);
   state.previous = { x: state.x, y: state.y, z: state.z };
@@ -203,4 +212,4 @@ function crossoverBlend(remaining, duration = 0.34) {
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { resolveDribbleHandContact, stepDribbleBall, stepLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend };
+module.exports = { resolveDribbleHandContact, stepDribbleBall, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend };

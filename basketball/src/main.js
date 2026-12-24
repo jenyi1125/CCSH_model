@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 const COURT = require('./court-config.js');
-const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -481,12 +481,7 @@ function animate() {
   } else if (looseBall) {
     stepLooseBall(looseBall, dt);
     ball.position.set(looseBall.x, looseBall.y, looseBall.z);
-    const pickupDistance = Math.hypot(
-      looseBall.x - player.position.x,
-      looseBall.y - 0.9,
-      looseBall.z - player.position.z
-    );
-    if (looseBall.age > 0.22 && pickupDistance < 0.95) {
+    if (canPickupLooseBall(looseBall, player.position)) {
       looseBall = null;
       ballState.y = 1.05;
       ballState.vy = -1.8;
