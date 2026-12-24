@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -178,6 +178,7 @@ let charge = 0;
 let score = 0;
 let shot = null;
 let shotAnimationTimer = 0;
+let jumpTimer = 0;
 let feedbackTimer = 0;
 const feedbackElement = document.querySelector('#shot-feedback');
 let gameOver = false;
@@ -203,6 +204,22 @@ addEventListener('keydown', (event) => {
   if (event.code === 'KeyG' && !keys.has(event.code) && !shot && skillCooldown <= 0) {
     skillActive = 5;
     skillCooldown = 15;
+  }
+  if (event.code === 'KeyZ' && !keys.has(event.code) && !shot) {
+    const hoopZ = player.position.z >= 0 ? 13.05 : -13.05;
+    const sign = Math.sign(hoopZ - player.position.z) || 1;
+    const start = { x: player.position.x, y: 1.8, z: player.position.z + sign * 0.35 };
+    const target = { x: 0, y: 2.95, z: hoopZ };
+    const distance = Math.hypot(target.x - start.x, target.z - start.z);
+    if (distance > 0.8 && distance < 4.6) {
+      const angle = 58 - currentPlayer.dunk * 0.08 - (skillActive > 0 && currentPlayer.skillType === 'finish' ? 3 : 0);
+      const velocity = getFinishVelocity(start, target, angle);
+      if (velocity) {
+        shot = { ...start, ...velocity, age: 0, hoopZ, points: 2, accuracyRadius: 0.28, isFinish: true };
+        jumpTimer = 0.48;
+        shotAnimationTimer = 0.42;
+      }
+    }
   }
   if (event.code === 'Space' && !keys.has(event.code) && !shot) {
     charging = true;
@@ -284,6 +301,7 @@ if (restartButton) {
     paused = false;
     if (pausePanel) pausePanel.hidden = true;
     shot = null;
+    jumpTimer = 0;
     charge = 0;
     charging = false;
     player.position.set(0, 0, 0);
@@ -307,6 +325,8 @@ function animate() {
   skillActive = Math.max(0, skillActive - dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
   shotAnimationTimer = Math.max(0, shotAnimationTimer - dt);
+  jumpTimer = Math.max(0, jumpTimer - dt);
+  player.position.y = jumpTimer > 0 ? Math.sin((1 - jumpTimer / 0.48) * Math.PI) * 0.55 : 0;
   feedbackTimer = Math.max(0, feedbackTimer - dt);
   if (feedbackElement && feedbackTimer <= 0) feedbackElement.hidden = true;
   if (skillStatus) skillStatus.textContent = skillActive > 0 ? `招牌技能啟動 ${skillActive.toFixed(1)}s` : (skillCooldown > 0 ? `技能冷卻 ${skillCooldown.toFixed(1)}s` : 'G 招牌技能可用');
