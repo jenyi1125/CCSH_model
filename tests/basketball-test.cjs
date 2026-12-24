@@ -30,6 +30,8 @@ assert.equal(audio.isMuted(), false);
 assert.equal(audio.setMuted(true), true);
 assert.equal(audio.isMuted(), true);
 assert.equal(audio.setMuted(false), false);
+assert.doesNotThrow(() => audio.unlockAudio(), 'audio should tolerate unavailable AudioContext');
+assert.doesNotThrow(() => audio.playScore(), 'sound effects should safely no-op without browser audio');
 assert.match(html, /shot-feedback/);
 assert.match(html, /game-over/);
 assert.match(html, /pause-panel/);
