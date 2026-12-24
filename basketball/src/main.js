@@ -81,7 +81,7 @@ for (const z of [-COURT.poleZ, COURT.poleZ]) {
     new THREE.MeshStandardMaterial({ color: '#e75b36' })
   );
   rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 2.95, z + direction * COURT.rimOffset);
+  rim.position.set(0, COURT.hoopHeight, z + direction * COURT.rimOffset);
   scene.add(rim);
 }
 
@@ -377,7 +377,7 @@ function animate() {
   player.position.x = THREE.MathUtils.clamp(player.position.x, -COURT.playerLimitX, COURT.playerLimitX);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -COURT.playerLimitZ, COURT.playerLimitZ);
 
-  const defendingHoopZ = player.position.z >= 0 ? 13.05 : -13.05;
+  const defendingHoopZ = player.position.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
   const defendSign = Math.sign(defendingHoopZ - player.position.z) || 1;
   const defendTarget = {
     x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
