@@ -66,7 +66,7 @@ assert.match(source, /stepDribbleBall/);
 assert.match(source, /stepProjectile/);
 assert.match(source, /stepLooseBall/);
 assert.match(source, /canPickupLooseBall/);
-assert.match(source, /搶到籃板/);
+assert.match(source, /撿回球權/);
 assert.match(source, /currentPlayer\.speed/);
 assert.match(source, /currentPlayer\.shooting/);
 assert.match(source, /currentPlayer\.dunk/);
