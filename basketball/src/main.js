@@ -12,6 +12,7 @@ if (soundToggle) {
 const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { stepMatchClock, formatMatchClock, isMatchExpired } = require('./match-clock.js');
+const { createPossessionState, awardPossession, stepPossession, canControlBall } = require('./possession-flow.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, isOffensiveFoul, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
@@ -255,6 +256,24 @@ const skillStatus = document.querySelector('#skill-status');
 const scoreElement = document.querySelector('#score');
 const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
+const possession = createPossessionState({ team: 'player', phase: 'live' });
+const possessionElement = document.querySelector('#possession-status');
+function syncPossessionHud() {
+  if (possessionElement) possessionElement.textContent = possession.team === 'player' ? '我方持球' : '對方持球';
+}
+function startInbound(team, reason) {
+  awardPossession(possession, team, reason, 0.9);
+  shot = null; looseBall = null; charging = false; charge = 0; keys.clear();
+  protecting = false; postingUp = false;
+  if (team === 'player') {
+    player.position.set(0, 0, 0); defender.position.set(0, 0, 5);
+    dribbleHand = 1; ballState.y = 1.05; ballState.vy = -1.8;
+  } else {
+    defender.position.set(0, 0, 0); player.position.set(0, 0, -4.5);
+    ballState.y = 0.85; ballState.vy = -1.2;
+  }
+  syncPossessionHud();
+}
 addEventListener('keydown', (event) => {
   audio.unlockAudio();
   if (event.code === 'KeyP' && !gameOver) {
@@ -263,7 +282,7 @@ addEventListener('keydown', (event) => {
     if (pausePanel) pausePanel.hidden = !paused;
     return;
   }
-  if (gameOver || paused) return;
+  if (gameOver || paused || possession.phase !== 'live') return;
   if (event.code === 'KeyG' && !keys.has(event.code) && !shot && !looseBall && skillCooldown <= 0) {
     skillActive = 5;
     skillCooldown = 15;
@@ -298,8 +317,8 @@ addEventListener('keydown', (event) => {
     trickTimer = 0.36;
     defenderStun = Math.max(defenderStun, getHesitationStunDuration(currentPlayer.handle));
   }
-  if (event.code === 'KeyF' && !shot && !looseBall) protecting = true;
-  if (event.code === 'KeyR' && !shot && !looseBall) postingUp = true;
+  if (event.code === 'KeyF' && !shot && !looseBall && canControlBall(possession, 'player')) protecting = true;
+  if (event.code === 'KeyR' && !shot && !looseBall && canControlBall(possession, 'player')) postingUp = true;
   if (event.code === 'KeyC' && !keys.has(event.code) && !shot && !looseBall) {
     dribbleHand *= -1;
     crossTimer = 0.34;
@@ -317,7 +336,7 @@ addEventListener('keyup', (event) => {
   keys.delete(event.code);
   if (event.code === 'KeyF') protecting = false;
   if (event.code === 'KeyR') postingUp = false;
-  if (event.code === 'Space' && charging) {
+  if (event.code === 'Space' && charging && canControlBall(possession, 'player')) {
     charging = false;
     audio.playShot();
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -367,6 +386,8 @@ if (restartButton) {
     score = 0;
     if (scoreElement) scoreElement.textContent = '0';
     if (gameOverPanel) gameOverPanel.hidden = true;
+    possession.team = 'player'; possession.phase = 'live'; possession.inboundRemaining = 0;
+    syncPossessionHud();
     if (gameOverMessage) gameOverMessage.textContent = '先得到 11 分獲勝，或在 3 分鐘內盡可能得分';
     matchTimeRemaining = 180;
     if (gameClockElement) gameClockElement.textContent = formatMatchClock(matchTimeRemaining);
@@ -399,6 +420,9 @@ function animate() {
   const dt = paused ? 0 : Math.min(frameDelta, 0.04);
   elapsed += dt;
   if (!gameOver) {
+    const previousPhase = possession.phase;
+    stepPossession(possession, dt);
+    if (previousPhase !== possession.phase) syncPossessionHud();
     matchTimeRemaining = stepMatchClock(matchTimeRemaining, dt);
     if (gameClockElement) gameClockElement.textContent = formatMatchClock(matchTimeRemaining);
     if (isMatchExpired(matchTimeRemaining)) {
@@ -437,7 +461,7 @@ function animate() {
   const moving = movement.lengthSq() > 0;
   const previousPlayerPosition = { x: player.position.x, z: player.position.z };
   let speed = 0;
-  if (moving && !gameOver) {
+  if (moving && !gameOver && canControlBall(possession, 'player') && !shot && !looseBall) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
     if (trickType === 'hesitation' && trickTimer > 0) speed = baseSpeed * 0.28;
     else if (postingUp) speed = baseSpeed * 0.55;
@@ -460,7 +484,7 @@ function animate() {
         x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
         z: player.position.z + defendSign * 1.6
       };
-  const defenderPose = gameOver || defenderStun > 0 ? { x: defender.position.x, z: defender.position.z } : moveDefender(
+  const defenderPose = gameOver || defenderStun > 0 || possession.phase !== 'live' ? { x: defender.position.x, z: defender.position.z } : moveDefender(
     { x: defender.position.x, z: defender.position.z },
     defendTarget,
     dt,
@@ -500,7 +524,7 @@ function animate() {
   arms[0].rotation.z = postingUp ? 0.42 : 0;
   arms[1].rotation.z = postingUp ? -0.42 : 0;
 
-  if (shot) {
+  if (shot && possession.team === 'player') {
     const previous = { x: shot.x, y: shot.y, z: shot.z };
     stepProjectile(shot, dt);
     const hoopZ = shot.hoopZ;
@@ -552,17 +576,18 @@ function animate() {
           age: 0
         };
       }
+      const missedShot = !shot.scored;
       shot = null;
-      if (!looseBall) {
-        ballState.y = 1.05;
-        ballState.vy = -1.8;
-      }
+      if (missedShot) startInbound('defender', '投籃未進');
+      else if (!looseBall) { ballState.y = 1.05; ballState.vy = -1.8; }
     }
-  } else if (looseBall) {
+  } else if (looseBall && possession.team === 'player') {
     stepLooseBall(looseBall, dt);
     ball.position.set(looseBall.x, looseBall.y, looseBall.z);
     if (canPickupLooseBall(looseBall, player.position)) {
       looseBall = null;
+      possession.phase = 'live';
+      syncPossessionHud();
       audio.playPickup();
       ballState.y = 1.05;
       ballState.vy = -1.8;
@@ -572,7 +597,7 @@ function animate() {
         feedbackTimer = 1.2;
       }
     }
-  } else {
+  } else if (canControlBall(possession, 'player')) {
     const ballWasFalling = ballState.y > 0.25 && ballState.vy < 0;
     stepDribbleBall(ballState, dt);
     if (ballWasFalling && ballState.y <= 0.25) audio.playDribble();
@@ -616,6 +641,7 @@ function animate() {
         age: 0
       };
       stealCooldown = 3.5;
+      startInbound('defender', '抄截');
       audio.playSteal();
       if (feedbackElement) {
         feedbackElement.textContent = '被抄截！追球搶回來';
@@ -623,6 +649,18 @@ function animate() {
         feedbackTimer = 1.2;
       }
     }
+  }
+  if (possession.team === 'defender' && possession.phase === 'live') {
+    const dx = player.position.x - defender.position.x;
+    const dz = player.position.z - defender.position.z;
+    const distance = Math.hypot(dx, dz) || 1;
+    if (distance > 1.1) {
+      const step = Math.min(distance - 1.1, 3.0 * dt);
+      defender.position.x += dx / distance * step;
+      defender.position.z += dz / distance * step;
+    }
+    ball.position.set(defender.position.x + 0.38, 1.0 + Math.abs(Math.sin(elapsed * 7)) * 0.35, defender.position.z);
+    if (distance < 1.35) startInbound('player', '防守成功取得球權');
   }
   ball.rotation.z += dt * 4.5;
 
