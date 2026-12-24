@@ -11,7 +11,7 @@ if (soundToggle) {
 }
 const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
-const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
+const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, isOffensiveFoul, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -215,6 +215,7 @@ let score = 0;
 let shot = null;
 let looseBall = null;
 let stealCooldown = 0;
+let foulCooldown = 0;
 let shotAnimationTimer = 0;
 let jumpTimer = 0;
 let feedbackTimer = 0;
@@ -358,6 +359,7 @@ if (restartButton) {
     dribbleHand = 1;
     defenderStun = 0;
     stealCooldown = 0;
+    foulCooldown = 0;
     skillActive = 0;
     skillCooldown = 0;
   });
@@ -374,6 +376,7 @@ function animate() {
   skillActive = Math.max(0, skillActive - dt);
   defenderStun = Math.max(0, defenderStun - dt);
   stealCooldown = Math.max(0, stealCooldown - dt);
+  foulCooldown = Math.max(0, foulCooldown - dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
   shotAnimationTimer = Math.max(0, shotAnimationTimer - dt);
   jumpTimer = Math.max(0, jumpTimer - dt);
@@ -395,6 +398,7 @@ function animate() {
   if (keys.has('KeyA')) movement.sub(right);
 
   const moving = movement.lengthSq() > 0;
+  const previousPlayerPosition = { x: player.position.x, z: player.position.z };
   let speed = 0;
   if (moving && !gameOver) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
@@ -425,9 +429,19 @@ function animate() {
   );
   defender.position.x = defenderPose.x;
   defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -COURT.defenderLimitZ, COURT.defenderLimitZ);
-  resolvePlayerContact(player.position, defender.position, (protecting || postingUp) ? 1.0 : 0.84);
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
+  const hadContact = resolvePlayerContact(player.position, defender.position, (protecting || postingUp) ? 1.0 : 0.84);
+  if (hadContact && foulCooldown <= 0 && isOffensiveFoul(movement, player.position, defender.position, { speed, protecting, postingUp })) {
+    player.position.x = previousPlayerPosition.x;
+    player.position.z = previousPlayerPosition.z;
+    foulCooldown = 2.5;
+    if (feedbackElement) {
+      feedbackElement.textContent = '進攻犯規：切入撞上已站位防守者';
+      feedbackElement.hidden = false;
+      feedbackTimer = 1.4;
+    }
+  }
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -COURT.playerLimitX, COURT.playerLimitX);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -COURT.playerLimitZ, COURT.playerLimitZ);
   defender.rotation.y = Math.atan2(
     player.position.x - defender.position.x,
     player.position.z - defender.position.z

@@ -4,7 +4,7 @@ const { resolveDribbleHandContact, stepDribbleBall, stepLooseBall, canPickupLoos
 const roster = require('../basketball/src/players.js');
 const court = require('../basketball/src/court-config.js');
 const audio = require('../basketball/src/audio.js');
-const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
+const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, isOffensiveFoul, moveDefender, resolvePlayerContact } = require('../basketball/src/defense-ai.js');
 const source = readFileSync('basketball/src/main.js', 'utf8');
 const html = readFileSync('basketball/index.html', 'utf8');
 const pack = readFileSync('scripts/package-pages.cjs', 'utf8');
@@ -74,6 +74,8 @@ assert.match(source, /currentPlayer\.handle/);
 assert.match(source, /moveDefender/);
 assert.match(source, /resolvePlayerContact/);
 assert.match(source, /attemptSteal/);
+assert.match(source, /isOffensiveFoul/);
+assert.match(source, /進攻犯規/);
 assert.match(source, /被抄截/);
 assert.match(source, /defenderStun/);
 assert.match(source, /getCrossoverStunDuration/);
@@ -157,6 +159,9 @@ assert.equal(crossedHoop({x:0.18,y:3.1,z:13.0},{x:0.18,y:2.8,z:13.0},13.05,0.1),
 assert.equal(attemptSteal({x:0.2,y:0.5,z:0.2},{x:0,z:0},70),true,'exposed low dribble within defender reach can be stolen');
 assert.equal(attemptSteal({x:1.58,y:0.5,z:0},{x:0,z:0},70),true,'lower handle should be more vulnerable at the same reach');
 assert.equal(attemptSteal({x:1.58,y:0.5,z:0},{x:0,z:0},100),false,'higher handle should reduce steal reach');
+assert.equal(isOffensiveFoul({x:1,z:0},{x:0,z:0},{x:1,z:0},{speed:8}),true,'high-speed drive into a set defender should be called an offensive foul');
+assert.equal(isOffensiveFoul({x:-1,z:0},{x:0,z:0},{x:1,z:0},{speed:8}),false,'moving away from the defender should not be a foul');
+assert.equal(isOffensiveFoul({x:1,z:0},{x:0,z:0},{x:1,z:0},{speed:8,protecting:true}),false,'protected contact should not trigger this offensive-foul rule');
 assert.equal(attemptSteal({x:0.2,y:1.1,z:0.2},{x:0,z:0},70),false,'high ball should not be stolen');
 assert.equal(attemptSteal({x:0.2,y:0.5,z:0.2},{x:0,z:0},70,{protecting:true}),false,'protecting the ball should prevent a steal');
 assert.equal(attemptSteal({x:0.2,y:0.5,z:0.2},{x:0,z:0},70,{cooldown:1}),false,'steal cooldown should prevent repeated steals');

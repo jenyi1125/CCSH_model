@@ -30,6 +30,19 @@ function attemptSteal(ball, defender, handle = 50, options = {}) {
   return distance < reach;
 }
 
+
+function isOffensiveFoul(movement, player, defender, options = {}) {
+  if (options.protecting || options.postingUp) return false;
+  if ((options.speed ?? 0) < (options.minimumSpeed ?? 6.5)) return false;
+  const moveLength = Math.hypot(movement.x, movement.z);
+  const dx = defender.x - player.x;
+  const dz = defender.z - player.z;
+  const distance = Math.hypot(dx, dz);
+  if (moveLength < 0.0001 || distance < 0.0001) return false;
+  const towardDot = (movement.x * dx + movement.z * dz) / (moveLength * distance);
+  return towardDot > (options.directionThreshold ?? 0.72);
+}
+
 function resolvePlayerContact(player, defender, minDistance = 0.84) {
   let dx = player.x - defender.x;
   let dz = player.z - defender.z;
@@ -46,4 +59,4 @@ function resolvePlayerContact(player, defender, minDistance = 0.84) {
   return true;
 }
 
-module.exports = { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, moveDefender, resolvePlayerContact };
+module.exports = { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, isOffensiveFoul, moveDefender, resolvePlayerContact };
