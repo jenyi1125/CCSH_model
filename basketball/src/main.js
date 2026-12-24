@@ -201,6 +201,8 @@ addEventListener('keyup', (event) => {
     const directionToHoop = direction.z >= 0 ? 13.05 - player.position.z : -13.05 - player.position.z;
     const closeFinish = Math.abs(directionToHoop) < 4.5 && currentPlayer.skillType === 'finish' && skillActive > 0;
     const skillShotBoost = skillActive > 0 && currentPlayer.skillType === 'shooting' ? 1.12 : (closeFinish ? 1.08 : 1);
+    const defenderDistance = Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z);
+    const contest = THREE.MathUtils.clamp((2.5 - defenderDistance) / 2.5, 0, 1);
     const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500) * skillShotBoost;
     const angle = THREE.MathUtils.degToRad(closeFinish ? 57 : 47 + currentPlayer.shooting * 0.05);
     shot = {
@@ -210,7 +212,8 @@ addEventListener('keyup', (event) => {
       vx: direction.x * speed * Math.cos(angle),
       vy: speed * Math.sin(angle),
       vz: direction.z * speed * Math.cos(angle),
-      age: 0
+      age: 0,
+      accuracyRadius: 0.23 * (1 - contest * 0.55)
     };
   }
 });
@@ -298,7 +301,7 @@ function animate() {
     stepProjectile(shot, dt);
     ball.position.set(shot.x, shot.y, shot.z);
     const hoopZ = shot.vz >= 0 ? 13.05 : -13.05;
-    if (!shot.scored && crossedHoop(previous, shot, hoopZ)) {
+    if (!shot.scored && crossedHoop(previous, shot, hoopZ, shot.accuracyRadius)) {
       shot.scored = true;
       score += 2;
       if (scoreElement) scoreElement.textContent = String(score);
