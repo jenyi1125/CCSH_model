@@ -160,6 +160,10 @@ let charging = false;
 let charge = 0;
 let score = 0;
 let shot = null;
+let gameOver = false;
+const targetScore = 11;
+const gameOverPanel = document.querySelector('#game-over');
+const restartButton = document.querySelector('#restart-button');
 let skillActive = 0;
 let skillCooldown = 0;
 const skillStatus = document.querySelector('#skill-status');
@@ -167,6 +171,7 @@ const scoreElement = document.querySelector('#score');
 const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
 addEventListener('keydown', (event) => {
+  if (gameOver) return;
   if (event.code === 'KeyG' && !keys.has(event.code) && !shot && skillCooldown <= 0) {
     skillActive = 5;
     skillCooldown = 15;
@@ -234,6 +239,25 @@ renderer.domElement.addEventListener('pointermove', (event) => {
   lastX = event.clientX;
 });
 
+if (restartButton) {
+  restartButton.addEventListener('click', () => {
+    score = 0;
+    if (scoreElement) scoreElement.textContent = '0';
+    if (gameOverPanel) gameOverPanel.hidden = true;
+    gameOver = false;
+    shot = null;
+    charge = 0;
+    charging = false;
+    player.position.set(0, 0, 0);
+    defender.position.set(0, 0, 5);
+    ballState.y = 1.05;
+    ballState.vy = -1.8;
+    dribbleHand = 1;
+    skillActive = 0;
+    skillCooldown = 0;
+  });
+}
+
 const clock = new THREE.Clock();
 let elapsed = 0;
 function animate() {
@@ -259,7 +283,7 @@ function animate() {
 
   const moving = movement.lengthSq() > 0;
   let speed = 0;
-  if (moving) {
+  if (moving && !gameOver) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
     if (skillActive > 0 && currentPlayer.skillType === 'speed') speed = baseSpeed * 1.2;
     else if (protecting) speed = baseSpeed * (skillActive > 0 && currentPlayer.skillType === 'strength' ? 0.82 : 0.68);
@@ -277,7 +301,7 @@ function animate() {
     x: THREE.MathUtils.clamp(player.position.x, -6.2, 6.2),
     z: player.position.z + defendSign * 2.0
   };
-  const defenderPose = moveDefender(
+  const defenderPose = gameOver ? { x: defender.position.x, z: defender.position.z } : moveDefender(
     { x: defender.position.x, z: defender.position.z },
     defendTarget,
     dt,
@@ -308,6 +332,12 @@ function animate() {
       shot.scored = true;
       score += shot.points;
       if (scoreElement) scoreElement.textContent = String(score);
+      if (score >= targetScore) {
+        gameOver = true;
+        keys.clear();
+        charging = false;
+        if (gameOverPanel) gameOverPanel.hidden = false;
+      }
     }
     if (shot.y <= 0.25 || shot.age > 3.2) {
       shot = null;
