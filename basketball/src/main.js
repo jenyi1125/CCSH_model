@@ -187,6 +187,18 @@ for (let i = 0; i < 3; i++) {
 scene.add(ball);
 
 const keys = new Set();
+document.querySelectorAll('[data-code]').forEach((button) => {
+  const code = button.dataset.code;
+  const release = () => window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }));
+  button.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  });
+  button.addEventListener('pointerup', release);
+  button.addEventListener('pointercancel', release);
+  button.addEventListener('lostpointercapture', release);
+});
 let yaw = 0;
 let dribbleHand = 1;
 let crossTimer = 0;
