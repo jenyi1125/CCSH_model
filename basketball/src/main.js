@@ -136,6 +136,9 @@ const keys = new Set();
 let yaw = 0;
 let dribbleHand = 1;
 let crossTimer = 0;
+let trickTimer = 0;
+let trickType = '';
+let protecting = false;
 let drag = false;
 let lastX = 0;
 let charging = false;
@@ -150,6 +153,12 @@ addEventListener('keydown', (event) => {
     charging = true;
     charge = 0;
   }
+  if ((event.code === 'KeyE' || event.code === 'KeyQ') && !keys.has(event.code) && !shot) {
+    trickType = event.code === 'KeyE' ? 'behind' : 'between';
+    trickTimer = 0.42;
+    dribbleHand *= -1;
+  }
+  if (event.code === 'KeyF' && !shot) protecting = true;
   if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
     dribbleHand *= -1;
     crossTimer = 0.34;
@@ -163,6 +172,7 @@ addEventListener('keydown', (event) => {
 });
 addEventListener('keyup', (event) => {
   keys.delete(event.code);
+  if (event.code === 'KeyF') protecting = false;
   if (event.code === 'Space' && charging) {
     charging = false;
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
@@ -200,6 +210,8 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
   crossTimer = Math.max(0, crossTimer - dt);
+  trickTimer = Math.max(0, trickTimer - dt);
+  if (trickTimer === 0) trickType = '';
   if (charging) charge = Math.min(1, charge + dt * 0.7);
   if (chargeElement) chargeElement.style.width = `${charge * 100}%`;
 
@@ -215,7 +227,7 @@ function animate() {
   let speed = 0;
   if (moving) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
-    speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed;
+    speed = protecting ? baseSpeed * 0.68 : (keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed);
     movement.normalize().multiplyScalar(speed * dt);
     player.position.add(movement);
     player.rotation.y = Math.atan2(movement.x, movement.z);
@@ -247,13 +259,20 @@ function animate() {
   } else {
     stepDribbleBall(ballState, dt);
     const cross = crossoverBlend(crossTimer);
-    const handSide = dribbleHand * 0.48 * (1 - cross * 1.8);
+    const trickBlend = trickTimer > 0 ? Math.sin((1 - trickTimer / 0.42) * Math.PI) : 0;
+    let handSide = dribbleHand * 0.48 * (1 - cross * 1.8);
+    let forwardShift = 0.18 - cross * 0.22;
+    let verticalShift = cross * 0.25;
+    if (trickType === 'behind') forwardShift -= trickBlend * 0.7;
+    if (trickType === 'between') { forwardShift += trickBlend * 0.3; verticalShift -= trickBlend * 0.18; }
+    if (trickTimer > 0) handSide *= 1 - trickBlend * 1.8;
+    if (protecting) { handSide *= 0.55; forwardShift -= 0.24; verticalShift -= 0.05; }
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const forwardOffset = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
     ball.position.copy(player.position)
       .addScaledVector(side, handSide)
-      .addScaledVector(forwardOffset, 0.18 - cross * 0.22);
-    ball.position.y = ballState.y + cross * 0.25;
+      .addScaledVector(forwardOffset, forwardShift);
+    ball.position.y = ballState.y + verticalShift;
   }
   ball.rotation.z += dt * 4.5;
 
