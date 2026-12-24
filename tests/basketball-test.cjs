@@ -13,6 +13,10 @@ assert.equal(roster.length, 11, 'the initial roster must contain eleven players'
 assert.ok(roster.every((player) => ['speed', 'shooting', 'dunk', 'strength', 'handle', 'skill'].every((key) => player[key] !== undefined)));
 assert.match(source, /KeyW/);
 assert.match(source, /KeyC/);
+assert.match(source, /KeyE/);
+assert.match(source, /KeyQ/);
+assert.match(source, /KeyF/);
+assert.match(source, /protecting/);
 assert.match(source, /Space/);
 assert.match(source, /stepDribbleBall/);
 assert.match(source, /stepProjectile/);
