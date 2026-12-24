@@ -36,6 +36,51 @@ function crossedHoop(previous, current, hoopZ, radius = 0.23) {
   return Math.abs(x) <= radius && Math.abs(z - hoopZ) <= radius;
 }
 
+function resolveRimCollision(state, hoopZ, options = {}) {
+  const hoopY = options.hoopY ?? 2.95;
+  const ringRadius = options.ringRadius ?? 0.48;
+  const contactDistance = options.ballRadius ?? 0.25 + (options.tubeRadius ?? 0.045);
+  const dx = state.x;
+  const dz = state.z - hoopZ;
+  const radial = Math.hypot(dx, dz);
+  if (radial < 0.0001) return false;
+  const vertical = state.y - hoopY;
+  const ringOffset = radial - ringRadius;
+  const distance = Math.hypot(ringOffset, vertical);
+  if (distance >= contactDistance || distance < 0.0001) return false;
+  const nx = (dx / radial) * (ringOffset / distance);
+  const nz = (dz / radial) * (ringOffset / distance);
+  const ny = vertical / distance;
+  const velocityAlongNormal = state.vx * nx + state.vy * ny + state.vz * nz;
+  if (velocityAlongNormal >= 0) return false;
+  const restitution = options.restitution ?? 0.58;
+  const impulse = (1 + restitution) * velocityAlongNormal;
+  state.vx -= impulse * nx;
+  state.vy -= impulse * ny;
+  state.vz -= impulse * nz;
+  const correction = contactDistance - distance + 0.001;
+  state.x += nx * correction;
+  state.y += ny * correction;
+  state.z += nz * correction;
+  return true;
+}
+
+function resolveBackboardCollision(state, hoopZ, options = {}) {
+  const previous = state.previous;
+  if (!previous) return false;
+  const sign = Math.sign(hoopZ) || 1;
+  const planeZ = hoopZ + sign * (options.boardOffset ?? 0.65);
+  const crossed = sign > 0
+    ? previous.z < planeZ && state.z >= planeZ
+    : previous.z > planeZ && state.z <= planeZ;
+  if (!crossed || Math.abs(state.x) > 0.9 || state.y < 2.65 || state.y > 3.85) return false;
+  state.z = planeZ - sign * (options.ballRadius ?? 0.25);
+  state.vz = -sign * Math.abs(state.vz) * (options.restitution ?? 0.62);
+  state.vx *= 0.82;
+  state.vy *= 0.9;
+  return true;
+}
+
 function getShotPoints(distanceToHoop, threePointDistance = 6.75) {
   return distanceToHoop >= threePointDistance ? 3 : 2;
 }
@@ -46,4 +91,4 @@ function crossoverBlend(remaining, duration = 0.34) {
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { stepDribbleBall, stepProjectile, crossedHoop, getShotPoints, crossoverBlend };
+module.exports = { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, getShotPoints, crossoverBlend };
