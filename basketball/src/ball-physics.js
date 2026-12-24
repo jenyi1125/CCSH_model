@@ -81,6 +81,31 @@ function resolveBackboardCollision(state, hoopZ, options = {}) {
   return true;
 }
 
+function resolvePlayerBallCollision(ball, player, options = {}) {
+  if ((ball.age || 0) < (options.gracePeriod ?? 0.18)) return false;
+  const dx = ball.x - player.x;
+  const dy = ball.y - (options.bodyCenterY ?? 1.25);
+  const dz = ball.z - player.z;
+  const distance = Math.hypot(dx, dy, dz);
+  const radius = options.radius ?? 0.75;
+  if (distance >= radius || distance < 0.0001) return false;
+  const nx = dx / distance;
+  const ny = dy / distance;
+  const nz = dz / distance;
+  const velocityAlongNormal = ball.vx * nx + ball.vy * ny + ball.vz * nz;
+  if (velocityAlongNormal >= 0) return false;
+  const restitution = options.restitution ?? 0.45;
+  const impulse = (1 + restitution) * velocityAlongNormal;
+  ball.vx -= impulse * nx;
+  ball.vy -= impulse * ny;
+  ball.vz -= impulse * nz;
+  const correction = radius - distance + 0.001;
+  ball.x += nx * correction;
+  ball.y += ny * correction;
+  ball.z += nz * correction;
+  return true;
+}
+
 function getShotPoints(distanceToHoop, threePointDistance = 6.75) {
   return distanceToHoop >= threePointDistance ? 3 : 2;
 }
@@ -91,4 +116,4 @@ function crossoverBlend(remaining, duration = 0.34) {
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, getShotPoints, crossoverBlend };
+module.exports = { stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getShotPoints, crossoverBlend };
