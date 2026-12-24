@@ -9,4 +9,21 @@ function moveDefender(state, target, dt, speed = 4) {
   state.z += (dz / distance) * travel;
   return state;
 }
-module.exports = { moveDefender };
+
+function resolvePlayerContact(player, defender, minDistance = 0.84) {
+  let dx = player.x - defender.x;
+  let dz = player.z - defender.z;
+  let distance = Math.hypot(dx, dz);
+  if (distance >= minDistance) return false;
+  if (distance < 0.001) {
+    dx = 1;
+    dz = 0;
+    distance = 1;
+  }
+  const separation = (minDistance - distance) * 0.65;
+  player.x += (dx / distance) * separation;
+  player.z += (dz / distance) * separation;
+  return true;
+}
+
+module.exports = { moveDefender, resolvePlayerContact };
