@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-const { stepDribbleBall, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend } = require('./ball-physics.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -118,9 +118,19 @@ let dribbleHand = 1;
 let crossTimer = 0;
 let drag = false;
 let lastX = 0;
+let charging = false;
+let charge = 0;
+let score = 0;
+let shot = null;
+const scoreElement = document.querySelector('#score');
+const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
 addEventListener('keydown', (event) => {
-  if (event.code === 'KeyC' && !keys.has(event.code)) {
+  if (event.code === 'Space' && !keys.has(event.code) && !shot) {
+    charging = true;
+    charge = 0;
+  }
+  if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
     dribbleHand *= -1;
     crossTimer = 0.34;
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
@@ -131,7 +141,22 @@ addEventListener('keydown', (event) => {
     event.preventDefault();
   }
 });
-addEventListener('keyup', (event) => keys.delete(event.code));
+addEventListener('keyup', (event) => {
+  keys.delete(event.code);
+  if (event.code === 'Space' && charging) {
+    charging = false;
+    const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    const speed = 8.8 + charge * 7.2;
+    const angle = THREE.MathUtils.degToRad(52);
+    shot = {
+      x: ball.position.x, y: ball.position.y, z: ball.position.z,
+      vx: direction.x * speed * Math.cos(angle),
+      vy: speed * Math.sin(angle),
+      vz: direction.z * speed * Math.cos(angle),
+      age: 0
+    };
+  }
+});
 
 renderer.domElement.addEventListener('pointerdown', (event) => {
   drag = true;
@@ -153,6 +178,8 @@ function animate() {
   const dt = Math.min(clock.getDelta(), 0.04);
   elapsed += dt;
   crossTimer = Math.max(0, crossTimer - dt);
+  if (charging) charge = Math.min(1, charge + dt * 0.7);
+  if (chargeElement) chargeElement.style.width = `${charge * 100}%`;
 
   const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   const right = new THREE.Vector3(forward.z, 0, -forward.x);
@@ -179,15 +206,32 @@ function animate() {
   arms[0].rotation.x = -gait * 0.65;
   arms[1].rotation.x = gait * 0.65;
 
-  stepDribbleBall(ballState, dt);
-  const cross = crossoverBlend(crossTimer);
-  const handSide = dribbleHand * 0.48 * (1 - cross * 1.8);
-  const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  const forwardOffset = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-  ball.position.copy(player.position)
-    .addScaledVector(side, handSide)
-    .addScaledVector(forwardOffset, 0.18 - cross * 0.22);
-  ball.position.y = ballState.y + cross * 0.25;
+  if (shot) {
+    const previous = { x: shot.x, y: shot.y, z: shot.z };
+    stepProjectile(shot, dt);
+    ball.position.set(shot.x, shot.y, shot.z);
+    const hoopZ = shot.vz >= 0 ? 13.05 : -13.05;
+    if (!shot.scored && crossedHoop(previous, shot, hoopZ)) {
+      shot.scored = true;
+      score += 2;
+      if (scoreElement) scoreElement.textContent = String(score);
+    }
+    if (shot.y <= 0.25 || shot.age > 3.2) {
+      shot = null;
+      ballState.y = 1.05;
+      ballState.vy = -1.8;
+    }
+  } else {
+    stepDribbleBall(ballState, dt);
+    const cross = crossoverBlend(crossTimer);
+    const handSide = dribbleHand * 0.48 * (1 - cross * 1.8);
+    const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const forwardOffset = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    ball.position.copy(player.position)
+      .addScaledVector(side, handSide)
+      .addScaledVector(forwardOffset, 0.18 - cross * 0.22);
+    ball.position.y = ballState.y + cross * 0.25;
+  }
   ball.rotation.z += dt * 4.5;
 
   const target = new THREE.Vector3(
