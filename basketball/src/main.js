@@ -11,6 +11,7 @@ if (soundToggle) {
 }
 const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, canPickupLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
+const { stepMatchClock, formatMatchClock, isMatchExpired } = require('./match-clock.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, attemptSteal, isOffensiveFoul, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
@@ -240,6 +241,9 @@ let jumpTimer = 0;
 let feedbackTimer = 0;
 const feedbackElement = document.querySelector('#shot-feedback');
 let gameOver = false;
+let matchTimeRemaining = 180;
+const gameClockElement = document.querySelector('#game-clock');
+const gameOverMessage = document.querySelector('#game-over-message');
 let paused = false;
 const pausePanel = document.querySelector('#pause-panel');
 const targetScore = 11;
@@ -363,6 +367,9 @@ if (restartButton) {
     score = 0;
     if (scoreElement) scoreElement.textContent = '0';
     if (gameOverPanel) gameOverPanel.hidden = true;
+    if (gameOverMessage) gameOverMessage.textContent = '先得到 11 分獲勝，或在 3 分鐘內盡可能得分';
+    matchTimeRemaining = 180;
+    if (gameClockElement) gameClockElement.textContent = formatMatchClock(matchTimeRemaining);
     gameOver = false;
     paused = false;
     if (pausePanel) pausePanel.hidden = true;
@@ -391,6 +398,17 @@ function animate() {
   const frameDelta = clock.getDelta();
   const dt = paused ? 0 : Math.min(frameDelta, 0.04);
   elapsed += dt;
+  if (!gameOver) {
+    matchTimeRemaining = stepMatchClock(matchTimeRemaining, dt);
+    if (gameClockElement) gameClockElement.textContent = formatMatchClock(matchTimeRemaining);
+    if (isMatchExpired(matchTimeRemaining)) {
+      gameOver = true;
+      keys.clear();
+      charging = false;
+      if (gameOverMessage) gameOverMessage.textContent = `時間到！最終得分：${score} 分`;
+      if (gameOverPanel) gameOverPanel.hidden = false;
+    }
+  }
   crossTimer = Math.max(0, crossTimer - dt);
   skillActive = Math.max(0, skillActive - dt);
   defenderStun = Math.max(0, defenderStun - dt);
@@ -511,6 +529,7 @@ function animate() {
       }
       if (score >= targetScore) {
         gameOver = true;
+        if (gameOverMessage) gameOverMessage.textContent = `達成 ${targetScore} 分！練習挑戰成功`;
         keys.clear();
         charging = false;
         if (gameOverPanel) gameOverPanel.hidden = false;
