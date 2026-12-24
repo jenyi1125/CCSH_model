@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 const { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
-const { moveDefender } = require('./defense-ai.js');
+const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -279,6 +279,9 @@ function animate() {
   );
   defender.position.x = defenderPose.x;
   defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -12.5, 12.5);
+  resolvePlayerContact(player.position, defender.position, protecting ? 1.0 : 0.84);
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
   defender.rotation.y = Math.atan2(
     player.position.x - defender.position.x,
     player.position.z - defender.position.z
