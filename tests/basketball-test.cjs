@@ -21,6 +21,8 @@ assert.match(source, /KeyC/);
 assert.match(source, /KeyE/);
 assert.match(source, /KeyQ/);
 assert.match(source, /KeyF/);
+assert.match(source, /KeyR/);
+assert.match(source, /postingUp/);
 assert.match(source, /protecting/);
 assert.match(source, /KeyG/);
 assert.match(source, /skillCooldown/);
