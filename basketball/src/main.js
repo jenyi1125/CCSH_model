@@ -216,7 +216,8 @@ addEventListener('keydown', (event) => {
     dribbleHand *= -1;
     crossTimer = 0.34;
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    player.position.addScaledVector(side, dribbleHand * (currentPlayer.skillType === 'handle' && skillActive > 0 ? 0.56 : 0.42));
+    const crossoverStep = 0.32 + currentPlayer.handle / 100 * 0.12;
+    player.position.addScaledVector(side, dribbleHand * crossoverStep * (currentPlayer.skillType === 'handle' && skillActive > 0 ? 1.2 : 1));
   }
   keys.add(event.code);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
@@ -233,11 +234,13 @@ addEventListener('keyup', (event) => {
     const hoopZForShot = direction.z >= 0 ? 13.05 : -13.05;
     const directionToHoop = hoopZForShot - player.position.z;
     const distanceToHoop = Math.hypot(player.position.x, directionToHoop);
-    const closeFinish = Math.abs(directionToHoop) < 4.5 && currentPlayer.skillType === 'finish' && skillActive > 0;
+    const nearRim = Math.abs(directionToHoop) < 4.5;
+    const closeFinish = nearRim && currentPlayer.skillType === 'finish' && skillActive > 0;
+    const dunkBoost = nearRim ? 0.9 + currentPlayer.dunk / 100 * 0.2 : 1;
     const skillShotBoost = skillActive > 0 && currentPlayer.skillType === 'shooting' ? 1.12 : (closeFinish ? 1.08 : 1);
     const defenderDistance = Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z);
     const contest = THREE.MathUtils.clamp((2.5 - defenderDistance) / 2.5, 0, 1);
-    const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500) * skillShotBoost;
+    const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500) * skillShotBoost * dunkBoost;
     const angle = THREE.MathUtils.degToRad(closeFinish ? 57 : 47 + currentPlayer.shooting * 0.05);
     shot = {
       x: player.position.x + direction.x * 0.35,
@@ -318,7 +321,7 @@ function animate() {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
     if (postingUp) speed = baseSpeed * 0.55;
     else if (skillActive > 0 && currentPlayer.skillType === 'speed') speed = baseSpeed * 1.2;
-    else if (protecting) speed = baseSpeed * (skillActive > 0 && currentPlayer.skillType === 'strength' ? 0.82 : 0.68);
+    else if (protecting) speed = baseSpeed * (skillActive > 0 && currentPlayer.skillType === 'strength' ? 0.82 : 0.58 + currentPlayer.strength / 100 * 0.16);
     else speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed;
     movement.normalize().multiplyScalar(speed * dt);
     player.position.add(movement);
