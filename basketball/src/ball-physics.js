@@ -32,6 +32,29 @@ function resolveDribbleHandContact(ball, hand, options = {}) {
   return true;
 }
 
+
+function stepLooseBall(state, dt, options = {}) {
+  const step = Math.min(Math.max(dt, 0), 0.05);
+  const gravity = options.gravity ?? 9.81;
+  const floorY = options.floorY ?? 0.25;
+  const restitution = options.restitution ?? 0.38;
+  const friction = Math.pow(options.friction ?? 0.985, step * 60);
+  state.vy -= gravity * step;
+  state.x += state.vx * step;
+  state.y += state.vy * step;
+  state.z += state.vz * step;
+  state.vx *= friction;
+  state.vz *= friction;
+  state.age = (state.age || 0) + step;
+  if (state.y <= floorY) {
+    state.y = floorY;
+    state.vy = Math.abs(state.vy) > 0.7 ? -state.vy * restitution : 0;
+    state.vx *= 0.82;
+    state.vz *= 0.82;
+  }
+  return state;
+}
+
 function stepProjectile(state, dt, gravity = 9.81) {
   const step = Math.min(Math.max(dt, 0), 0.05);
   state.previous = { x: state.x, y: state.y, z: state.z };
@@ -180,4 +203,4 @@ function crossoverBlend(remaining, duration = 0.34) {
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { resolveDribbleHandContact, stepDribbleBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend };
+module.exports = { resolveDribbleHandContact, stepDribbleBall, stepLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend };

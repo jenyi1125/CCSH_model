@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 const COURT = require('./court-config.js');
-const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
+const { stepDribbleBall, resolveDribbleHandContact, stepLooseBall, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { getHesitationStunDuration, getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
@@ -192,6 +192,7 @@ let charging = false;
 let charge = 0;
 let score = 0;
 let shot = null;
+let looseBall = null;
 let shotAnimationTimer = 0;
 let jumpTimer = 0;
 let feedbackTimer = 0;
@@ -216,11 +217,11 @@ addEventListener('keydown', (event) => {
     return;
   }
   if (gameOver || paused) return;
-  if (event.code === 'KeyG' && !keys.has(event.code) && !shot && skillCooldown <= 0) {
+  if (event.code === 'KeyG' && !keys.has(event.code) && !shot && !looseBall && skillCooldown <= 0) {
     skillActive = 5;
     skillCooldown = 15;
   }
-  if (event.code === 'KeyZ' && !keys.has(event.code) && !shot) {
+  if (event.code === 'KeyZ' && !keys.has(event.code) && !shot && !looseBall) {
     const hoopZ = player.position.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
     const sign = Math.sign(hoopZ - player.position.z) || 1;
     const start = { x: player.position.x, y: 1.8, z: player.position.z + sign * 0.35 };
@@ -250,8 +251,8 @@ addEventListener('keydown', (event) => {
     trickTimer = 0.36;
     defenderStun = Math.max(defenderStun, getHesitationStunDuration(currentPlayer.handle));
   }
-  if (event.code === 'KeyF' && !shot) protecting = true;
-  if (event.code === 'KeyR' && !shot) postingUp = true;
+  if (event.code === 'KeyF' && !shot && !looseBall) protecting = true;
+  if (event.code === 'KeyR' && !shot && !looseBall) postingUp = true;
   if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
     dribbleHand *= -1;
     crossTimer = 0.34;
@@ -322,6 +323,7 @@ if (restartButton) {
     paused = false;
     if (pausePanel) pausePanel.hidden = true;
     shot = null;
+    looseBall = null;
     jumpTimer = 0;
     charge = 0;
     charging = false;
@@ -452,13 +454,44 @@ function animate() {
     }
     if (shot.y <= 0.25 || shot.age > 3.2) {
       if (!shot.scored && !shot.blocked && feedbackElement) {
-        feedbackElement.textContent = '未命中';
+        feedbackElement.textContent = '未命中，追球搶籃板';
         feedbackElement.hidden = false;
         feedbackTimer = 1.1;
       }
+      if (!shot.scored) {
+        looseBall = {
+          x: shot.x,
+          y: Math.max(0.25, shot.y),
+          z: shot.z,
+          vx: shot.vx * 0.55,
+          vy: Math.max(0.7, Math.abs(shot.vy) * 0.2),
+          vz: shot.vz * 0.55,
+          age: 0
+        };
+      }
       shot = null;
+      if (!looseBall) {
+        ballState.y = 1.05;
+        ballState.vy = -1.8;
+      }
+    }
+  } else if (looseBall) {
+    stepLooseBall(looseBall, dt);
+    ball.position.set(looseBall.x, looseBall.y, looseBall.z);
+    const pickupDistance = Math.hypot(
+      looseBall.x - player.position.x,
+      looseBall.y - 0.9,
+      looseBall.z - player.position.z
+    );
+    if (looseBall.age > 0.22 && pickupDistance < 0.95) {
+      looseBall = null;
       ballState.y = 1.05;
       ballState.vy = -1.8;
+      if (feedbackElement) {
+        feedbackElement.textContent = '搶到籃板，重新控制球';
+        feedbackElement.hidden = false;
+        feedbackTimer = 1.2;
+      }
     }
   } else {
     stepDribbleBall(ballState, dt);
