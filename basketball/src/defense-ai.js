@@ -1,3 +1,8 @@
+function getCrossoverStunDuration(handle = 50) {
+  const control = Math.max(0, Math.min(100, Number(handle) || 0));
+  return 0.08 + (control / 100) * 0.24;
+}
+
 function moveDefender(state, target, dt, speed = 4) {
   const step = Math.min(Math.max(dt, 0), 0.05);
   const dx = target.x - state.x;
@@ -26,4 +31,4 @@ function resolvePlayerContact(player, defender, minDistance = 0.84) {
   return true;
 }
 
-module.exports = { moveDefender, resolvePlayerContact };
+module.exports = { getCrossoverStunDuration, moveDefender, resolvePlayerContact };

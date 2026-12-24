@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
-const { moveDefender, resolvePlayerContact } = require('./defense-ai.js');
+const { getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -170,6 +170,7 @@ const keys = new Set();
 let yaw = 0;
 let dribbleHand = 1;
 let crossTimer = 0;
+let defenderStun = 0;
 let trickTimer = 0;
 let trickType = '';
 let protecting = false;
@@ -238,6 +239,7 @@ addEventListener('keydown', (event) => {
   if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
     dribbleHand *= -1;
     crossTimer = 0.34;
+    defenderStun = Math.max(defenderStun, getCrossoverStunDuration(currentPlayer.handle));
     const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
     const crossoverStep = 0.32 + currentPlayer.handle / 100 * 0.12;
     player.position.addScaledVector(side, dribbleHand * crossoverStep * (currentPlayer.skillType === 'handle' && skillActive > 0 ? 1.2 : 1));
@@ -312,6 +314,7 @@ if (restartButton) {
     ballState.y = 1.05;
     ballState.vy = -1.8;
     dribbleHand = 1;
+    defenderStun = 0;
     skillActive = 0;
     skillCooldown = 0;
   });
@@ -368,7 +371,7 @@ function animate() {
     x: THREE.MathUtils.clamp(player.position.x, -6.2, 6.2),
     z: player.position.z + defendSign * 2.0
   };
-  const defenderPose = gameOver ? { x: defender.position.x, z: defender.position.z } : moveDefender(
+  const defenderPose = gameOver || defenderStun > 0 ? { x: defender.position.x, z: defender.position.z } : moveDefender(
     { x: defender.position.x, z: defender.position.z },
     defendTarget,
     dt,
