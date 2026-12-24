@@ -161,6 +161,8 @@ let charge = 0;
 let score = 0;
 let shot = null;
 let gameOver = false;
+let paused = false;
+const pausePanel = document.querySelector('#pause-panel');
 const targetScore = 11;
 const gameOverPanel = document.querySelector('#game-over');
 const restartButton = document.querySelector('#restart-button');
@@ -171,7 +173,13 @@ const scoreElement = document.querySelector('#score');
 const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
 addEventListener('keydown', (event) => {
-  if (gameOver) return;
+  if (event.code === 'KeyP' && !gameOver) {
+    paused = !paused;
+    keys.clear();
+    if (pausePanel) pausePanel.hidden = !paused;
+    return;
+  }
+  if (gameOver || paused) return;
   if (event.code === 'KeyG' && !keys.has(event.code) && !shot && skillCooldown <= 0) {
     skillActive = 5;
     skillCooldown = 15;
@@ -245,6 +253,8 @@ if (restartButton) {
     if (scoreElement) scoreElement.textContent = '0';
     if (gameOverPanel) gameOverPanel.hidden = true;
     gameOver = false;
+    paused = false;
+    if (pausePanel) pausePanel.hidden = true;
     shot = null;
     charge = 0;
     charging = false;
@@ -262,7 +272,8 @@ const clock = new THREE.Clock();
 let elapsed = 0;
 function animate() {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.04);
+  const frameDelta = clock.getDelta();
+  const dt = paused ? 0 : Math.min(frameDelta, 0.04);
   elapsed += dt;
   crossTimer = Math.max(0, crossTimer - dt);
   skillActive = Math.max(0, skillActive - dt);
