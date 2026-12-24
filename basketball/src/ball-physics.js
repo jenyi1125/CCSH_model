@@ -36,10 +36,14 @@ function crossedHoop(previous, current, hoopZ, radius = 0.23) {
   return Math.abs(x) <= radius && Math.abs(z - hoopZ) <= radius;
 }
 
+function getShotPoints(distanceToHoop, threePointDistance = 6.75) {
+  return distanceToHoop >= threePointDistance ? 3 : 2;
+}
+
 function crossoverBlend(remaining, duration = 0.34) {
   if (remaining <= 0) return 0;
   const progress = Math.min(1, Math.max(0, 1 - remaining / duration));
   return Math.sin(progress * Math.PI);
 }
 
-module.exports = { stepDribbleBall, stepProjectile, crossedHoop, crossoverBlend };
+module.exports = { stepDribbleBall, stepProjectile, crossedHoop, getShotPoints, crossoverBlend };
