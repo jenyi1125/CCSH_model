@@ -149,7 +149,9 @@ addEventListener('keyup', (event) => {
     const speed = 8.8 + charge * 7.2;
     const angle = THREE.MathUtils.degToRad(52);
     shot = {
-      x: ball.position.x, y: ball.position.y, z: ball.position.z,
+      x: player.position.x + direction.x * 0.35,
+      y: 1.45,
+      z: player.position.z + direction.z * 0.35,
       vx: direction.x * speed * Math.cos(angle),
       vy: speed * Math.sin(angle),
       vz: direction.z * speed * Math.cos(angle),
