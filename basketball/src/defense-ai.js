@@ -1,3 +1,8 @@
+function getHesitationStunDuration(handle = 50) {
+  const control = Math.max(0, Math.min(100, Number(handle) || 0));
+  return 0.04 + (control / 100) * 0.11;
+}
+
 function getCrossoverStunDuration(handle = 50) {
   const control = Math.max(0, Math.min(100, Number(handle) || 0));
   return 0.08 + (control / 100) * 0.24;
@@ -31,4 +36,4 @@ function resolvePlayerContact(player, defender, minDistance = 0.84) {
   return true;
 }
 
-module.exports = { getCrossoverStunDuration, moveDefender, resolvePlayerContact };
+module.exports = { getHesitationStunDuration, getCrossoverStunDuration, moveDefender, resolvePlayerContact };

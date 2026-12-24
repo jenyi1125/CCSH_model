@@ -2,7 +2,7 @@ import * as THREE from 'three';
 const COURT = require('./court-config.js');
 const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
-const { getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
+const { getHesitationStunDuration, getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
 
 const root = document.querySelector('#game');
 const scene = new THREE.Scene();
@@ -245,6 +245,11 @@ addEventListener('keydown', (event) => {
     trickTimer = 0.42;
     dribbleHand *= -1;
   }
+  if (event.code === 'KeyX' && !keys.has(event.code) && !shot) {
+    trickType = 'hesitation';
+    trickTimer = 0.36;
+    defenderStun = Math.max(defenderStun, getHesitationStunDuration(currentPlayer.handle));
+  }
   if (event.code === 'KeyF' && !shot) protecting = true;
   if (event.code === 'KeyR' && !shot) postingUp = true;
   if (event.code === 'KeyC' && !keys.has(event.code) && !shot) {
@@ -365,7 +370,8 @@ function animate() {
   let speed = 0;
   if (moving && !gameOver) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
-    if (postingUp) speed = baseSpeed * 0.55;
+    if (trickType === 'hesitation' && trickTimer > 0) speed = baseSpeed * 0.28;
+    else if (postingUp) speed = baseSpeed * 0.55;
     else if (skillActive > 0 && currentPlayer.skillType === 'speed') speed = baseSpeed * 1.2;
     else if (protecting) speed = baseSpeed * (skillActive > 0 && currentPlayer.skillType === 'strength' ? 0.82 : 0.58 + currentPlayer.strength / 100 * 0.16);
     else speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? baseSpeed + 3 : baseSpeed;
@@ -462,6 +468,7 @@ function animate() {
     let forwardShift = 0.18 - cross * 0.22;
     let verticalShift = cross * 0.25;
     if (trickType === 'behind') forwardShift -= trickBlend * 0.7;
+    if (trickType === 'hesitation') { forwardShift += trickBlend * 0.18; verticalShift -= trickBlend * 0.22; }
     if (trickType === 'between') { forwardShift += trickBlend * 0.3; verticalShift -= trickBlend * 0.18; }
     if (trickTimer > 0) handSide *= 1 - trickBlend * 1.8;
     if (protecting) { handSide *= 0.55; forwardShift -= 0.24; verticalShift -= 0.05; }
