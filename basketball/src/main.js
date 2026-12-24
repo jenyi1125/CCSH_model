@@ -177,6 +177,9 @@ let charging = false;
 let charge = 0;
 let score = 0;
 let shot = null;
+let shotAnimationTimer = 0;
+let feedbackTimer = 0;
+const feedbackElement = document.querySelector('#shot-feedback');
 let gameOver = false;
 let paused = false;
 const pausePanel = document.querySelector('#pause-panel');
@@ -242,6 +245,8 @@ addEventListener('keyup', (event) => {
     const contest = THREE.MathUtils.clamp((2.5 - defenderDistance) / 2.5, 0, 1);
     const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500) * skillShotBoost * dunkBoost;
     const angle = THREE.MathUtils.degToRad(closeFinish ? 57 : 47 + currentPlayer.shooting * 0.05);
+    shotAnimationTimer = 0.3;
+    charge = 0;
     shot = {
       x: player.position.x + direction.x * 0.35,
       y: 1.45,
@@ -301,6 +306,9 @@ function animate() {
   crossTimer = Math.max(0, crossTimer - dt);
   skillActive = Math.max(0, skillActive - dt);
   skillCooldown = Math.max(0, skillCooldown - dt);
+  shotAnimationTimer = Math.max(0, shotAnimationTimer - dt);
+  feedbackTimer = Math.max(0, feedbackTimer - dt);
+  if (feedbackElement && feedbackTimer <= 0) feedbackElement.hidden = true;
   if (skillStatus) skillStatus.textContent = skillActive > 0 ? `招牌技能啟動 ${skillActive.toFixed(1)}s` : (skillCooldown > 0 ? `技能冷卻 ${skillCooldown.toFixed(1)}s` : 'G 招牌技能可用');
   trickTimer = Math.max(0, trickTimer - dt);
   if (trickTimer === 0) trickType = '';
@@ -356,8 +364,9 @@ function animate() {
   const gait = moving ? Math.sin(elapsed * (speed > 5 ? 13 : 9)) * 0.62 : 0;
   legs[0].rotation.x = gait;
   legs[1].rotation.x = -gait;
-  arms[0].rotation.x = -gait * 0.65;
-  arms[1].rotation.x = gait * 0.65;
+  const shootingPose = charging ? 0.9 + charge * 0.45 : (shotAnimationTimer > 0 ? 1.2 : 0);
+  arms[0].rotation.x = shootingPose ? -shootingPose : -gait * 0.65;
+  arms[1].rotation.x = shootingPose ? -shootingPose : gait * 0.65;
   arms[0].rotation.z = postingUp ? 0.42 : 0;
   arms[1].rotation.z = postingUp ? -0.42 : 0;
 
@@ -373,6 +382,11 @@ function animate() {
       shot.scored = true;
       score += shot.points;
       if (scoreElement) scoreElement.textContent = String(score);
+      if (feedbackElement) {
+        feedbackElement.textContent = `命中 +${shot.points}`;
+        feedbackElement.hidden = false;
+        feedbackTimer = 1.4;
+      }
       if (score >= targetScore) {
         gameOver = true;
         keys.clear();
@@ -381,6 +395,11 @@ function animate() {
       }
     }
     if (shot.y <= 0.25 || shot.age > 3.2) {
+      if (!shot.scored && feedbackElement) {
+        feedbackElement.textContent = '未命中';
+        feedbackElement.hidden = false;
+        feedbackTimer = 1.1;
+      }
       shot = null;
       ballState.y = 1.05;
       ballState.vy = -1.8;
