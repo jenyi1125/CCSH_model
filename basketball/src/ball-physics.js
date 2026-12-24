@@ -26,14 +26,14 @@ function stepProjectile(state, dt, gravity = 9.81) {
   return state;
 }
 
-function crossedHoop(previous, current, hoopZ, radius = 0.36) {
-  const crossed = (previous.z < hoopZ && current.z >= hoopZ) ||
-    (previous.z > hoopZ && current.z <= hoopZ);
-  if (!crossed) return false;
-  const t = (hoopZ - previous.z) / (current.z - previous.z);
+function crossedHoop(previous, current, hoopZ, radius = 0.23) {
+  const hoopY = 2.95;
+  const descendingThroughRim = previous.y > hoopY && current.y <= hoopY;
+  if (!descendingThroughRim) return false;
+  const t = (hoopY - previous.y) / (current.y - previous.y);
   const x = previous.x + (current.x - previous.x) * t;
-  const y = previous.y + (current.y - previous.y) * t;
-  return Math.abs(x) <= radius && y >= 2.62 && y <= 3.28;
+  const z = previous.z + (current.z - previous.z) * t;
+  return Math.abs(x) <= radius && Math.abs(z - hoopZ) <= radius;
 }
 
 function crossoverBlend(remaining, duration = 0.34) {
