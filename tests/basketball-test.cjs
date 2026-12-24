@@ -132,6 +132,8 @@ assert.equal(resolvePlayerBallCollision(playerHit, { x: 0, z: 0 }), true);
 assert.ok(playerHit.vx > 0, 'player body contact must deflect the ball');
 assert.equal(crossedHoop({x:0.18,y:3.1,z:13.0},{x:0.18,y:2.8,z:13.0},13.05,0.1), false, 'defensive pressure can narrow the scoring window');
 assert.equal(attemptSteal({x:0.2,y:0.5,z:0.2},{x:0,z:0},70),true,'exposed low dribble within defender reach can be stolen');
+assert.equal(attemptSteal({x:1.58,y:0.5,z:0},{x:0,z:0},70),true,'lower handle should be more vulnerable at the same reach');
+assert.equal(attemptSteal({x:1.58,y:0.5,z:0},{x:0,z:0},100),false,'higher handle should reduce steal reach');
 assert.equal(attemptSteal({x:0.2,y:1.1,z:0.2},{x:0,z:0},70),false,'high ball should not be stolen');
 assert.equal(attemptSteal({x:0.2,y:0.5,z:0.2},{x:0,z:0},70,{protecting:true}),false,'protecting the ball should prevent a steal');
 assert.equal(attemptSteal({x:0.2,y:0.5,z:0.2},{x:0,z:0},70,{cooldown:1}),false,'steal cooldown should prevent repeated steals');

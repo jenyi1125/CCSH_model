@@ -26,7 +26,7 @@ function attemptSteal(ball, defender, handle = 50, options = {}) {
   if (ball.y > (options.maxBallHeight ?? 0.82)) return false;
   const distance = Math.hypot(ball.x - defender.x, ball.z - defender.z);
   const control = Math.max(0, Math.min(100, Number(handle) || 0));
-  const reach = (options.baseReach ?? 1.7) - control * 0.003;
+  const reach = (options.baseReach ?? 1.85) - control * 0.003;
   return distance < reach;
 }
 
