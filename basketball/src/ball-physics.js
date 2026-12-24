@@ -1,3 +1,5 @@
+const COURT = require('./court-config.js');
+
 function stepDribbleBall(state, dt, options = {}) {
   const gravity = options.gravity ?? 12;
   const floorY = options.floorY ?? 0.25;
@@ -44,7 +46,7 @@ function stepProjectile(state, dt, gravity = 9.81) {
 }
 
 function crossedHoop(previous, current, hoopZ, radius = 0.23) {
-  const hoopY = 2.95;
+  const hoopY = COURT.hoopHeight;
   const descendingThroughRim = previous.y > hoopY && current.y <= hoopY;
   if (!descendingThroughRim) return false;
   const t = (hoopY - previous.y) / (current.y - previous.y);
@@ -54,7 +56,7 @@ function crossedHoop(previous, current, hoopZ, radius = 0.23) {
 }
 
 function resolveRimCollision(state, hoopZ, options = {}) {
-  const hoopY = options.hoopY ?? 2.95;
+  const hoopY = options.hoopY ?? COURT.hoopHeight;
   const ringRadius = options.ringRadius ?? 0.48;
   const contactDistance = options.ballRadius ?? 0.25 + (options.tubeRadius ?? 0.045);
   const dx = state.x;
@@ -168,7 +170,7 @@ function getFinishVelocity(start, target, angleDegrees = 55, gravity = 9.81) {
   };
 }
 
-function getShotPoints(distanceToHoop, threePointDistance = 6.75) {
+function getShotPoints(distanceToHoop, threePointDistance = COURT.threePointDistance) {
   return distanceToHoop >= threePointDistance ? 3 : 2;
 }
 

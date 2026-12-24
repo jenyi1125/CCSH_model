@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+const COURT = require('./court-config.js');
 const { stepDribbleBall, resolveDribbleHandContact, stepProjectile, crossedHoop, resolveRimCollision, resolveBackboardCollision, resolvePlayerBallCollision, resolveBlockCollision, getFinishVelocity, getShotPoints, crossoverBlend } = require('./ball-physics.js');
 const roster = require('./players.js');
 const { getCrossoverStunDuration, moveDefender, resolvePlayerContact } = require('./defense-ai.js');
@@ -21,7 +22,7 @@ sun.castShadow = true;
 scene.add(sun);
 
 const court = new THREE.Mesh(
-  new THREE.BoxGeometry(15, 0.22, 28),
+  new THREE.BoxGeometry(COURT.width, 0.22, COURT.length),
   new THREE.MeshStandardMaterial({ color: '#b87948', roughness: 0.82 })
 );
 court.position.y = -0.12;
@@ -34,53 +35,53 @@ function courtLine(x, z, width, depth) {
   mesh.position.set(x, 0.01, z);
   scene.add(mesh);
 }
-courtLine(0, 0, 14.8, 0.07);
-courtLine(0, -13.8, 14.8, 0.07);
-courtLine(0, 13.8, 14.8, 0.07);
-courtLine(-7.4, 0, 0.07, 27.6);
-courtLine(7.4, 0, 0.07, 27.6);
-courtLine(0, 0, 0.07, 27.6);
+courtLine(0, 0, COURT.width - 0.2, 0.07);
+courtLine(0, -COURT.length / 2 + 0.2, COURT.width - 0.2, 0.07);
+courtLine(0, COURT.length / 2 - 0.2, COURT.width - 0.2, 0.07);
+courtLine(-COURT.width / 2 + 0.1, 0, 0.07, COURT.length - 0.4);
+courtLine(COURT.width / 2 - 0.1, 0, 0.07, COURT.length - 0.4);
+courtLine(0, 0, 0.07, COURT.length - 0.4);
 function addThreePointArc(hoopZ, direction) {
   const points = [];
   for (let i = 0; i <= 80; i++) {
     const angle = Math.PI * i / 80;
     points.push(new THREE.Vector3(
-      6.75 * Math.cos(angle),
+      COURT.threePointDistance * Math.cos(angle),
       0.025,
-      hoopZ - direction * 6.75 * Math.sin(angle)
+      hoopZ - direction * COURT.threePointDistance * Math.sin(angle)
     ));
   }
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
   scene.add(new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: '#fff0d2' })));
 }
-addThreePointArc(13.05, 1);
-addThreePointArc(-13.05, -1);
+addThreePointArc(COURT.hoopZ, 1);
+addThreePointArc(-COURT.hoopZ, -1);
 
 const centerCircle = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.035, 8, 64), lineMaterial);
 centerCircle.rotation.x = Math.PI / 2;
 centerCircle.position.y = 0.03;
 scene.add(centerCircle);
 
-for (const z of [-11.8, 11.8]) {
+for (const z of [-COURT.poleZ, COURT.poleZ]) {
   const direction = z > 0 ? 1 : -1;
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.09, 0.12, 3.1, 12),
     new THREE.MeshStandardMaterial({ color: '#59636b' })
   );
-  pole.position.set(0, 1.55, z + direction * 2.2);
+  pole.position.set(0, 1.55, z + direction * COURT.poleBackOffset);
   scene.add(pole);
   const board = new THREE.Mesh(
     new THREE.BoxGeometry(1.8, 1.05, 0.1),
     new THREE.MeshStandardMaterial({ color: '#eaf4f4' })
   );
-  board.position.set(0, 3.25, z + direction * 1.9);
+  board.position.set(0, 3.25, z + direction * COURT.backboardOffset);
   scene.add(board);
   const rim = new THREE.Mesh(
     new THREE.TorusGeometry(0.48, 0.045, 10, 32),
     new THREE.MeshStandardMaterial({ color: '#e75b36' })
   );
   rim.rotation.x = Math.PI / 2;
-  rim.position.set(0, 2.95, z + direction * 1.25);
+  rim.position.set(0, 2.95, z + direction * COURT.rimOffset);
   scene.add(rim);
 }
 
@@ -220,10 +221,10 @@ addEventListener('keydown', (event) => {
     skillCooldown = 15;
   }
   if (event.code === 'KeyZ' && !keys.has(event.code) && !shot) {
-    const hoopZ = player.position.z >= 0 ? 13.05 : -13.05;
+    const hoopZ = player.position.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
     const sign = Math.sign(hoopZ - player.position.z) || 1;
     const start = { x: player.position.x, y: 1.8, z: player.position.z + sign * 0.35 };
-    const target = { x: 0, y: 2.95, z: hoopZ };
+    const target = { x: 0, y: COURT.hoopHeight, z: hoopZ };
     const distance = Math.hypot(target.x - start.x, target.z - start.z);
     if (distance > 0.8 && distance < 4.6) {
       const angle = 58 - currentPlayer.dunk * 0.08 - (skillActive > 0 && currentPlayer.skillType === 'finish' ? 3 : 0);
@@ -266,7 +267,7 @@ addEventListener('keyup', (event) => {
   if (event.code === 'Space' && charging) {
     charging = false;
     const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const hoopZForShot = direction.z >= 0 ? 13.05 : -13.05;
+    const hoopZForShot = direction.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
     const directionToHoop = hoopZForShot - player.position.z;
     const distanceToHoop = Math.hypot(player.position.x, directionToHoop);
     const nearRim = Math.abs(directionToHoop) < 4.5;
@@ -373,13 +374,13 @@ function animate() {
     player.rotation.y = Math.atan2(movement.x, movement.z);
   }
   if (postingUp) player.rotation.y = player.position.z >= 0 ? Math.PI : 0;
-  player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
-  player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
+  player.position.x = THREE.MathUtils.clamp(player.position.x, -COURT.playerLimitX, COURT.playerLimitX);
+  player.position.z = THREE.MathUtils.clamp(player.position.z, -COURT.playerLimitZ, COURT.playerLimitZ);
 
   const defendingHoopZ = player.position.z >= 0 ? 13.05 : -13.05;
   const defendSign = Math.sign(defendingHoopZ - player.position.z) || 1;
   const defendTarget = {
-    x: THREE.MathUtils.clamp(player.position.x, -6.2, 6.2),
+    x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
     z: player.position.z + defendSign * 2.0
   };
   const defenderPose = gameOver || defenderStun > 0 ? { x: defender.position.x, z: defender.position.z } : moveDefender(
@@ -389,7 +390,7 @@ function animate() {
     3.8
   );
   defender.position.x = defenderPose.x;
-  defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -12.5, 12.5);
+  defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -COURT.defenderLimitZ, COURT.defenderLimitZ);
   resolvePlayerContact(player.position, defender.position, (protecting || postingUp) ? 1.0 : 0.84);
   player.position.x = THREE.MathUtils.clamp(player.position.x, -6.8, 6.8);
   player.position.z = THREE.MathUtils.clamp(player.position.z, -13, 13);
