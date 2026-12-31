@@ -34,4 +34,7 @@ assert.match(s,/shotClock:\$\('shot-clock'\)/);
 assert.match(s,/Math\.max\(0,Math\.ceil\(shotClock\)\)/);
 assert.match(h,/src="\.\/game\.js"/);
 assert.match(h,/J 抄截/);
+assert.match(h,/id="player-select"/);
+assert.match(h,/id="player-stats"/);
+assert.match(h,/Z 上籃/);
 console.log('3D basketball scoring and possession checks passed');
