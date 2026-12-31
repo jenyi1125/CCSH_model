@@ -356,13 +356,15 @@ addEventListener('keyup', (event) => {
     };
     // Aim just inside the rim's collision envelope; charge changes the arc,
     // while shot quality and defensive pressure change the small lateral offset.
-    const rimSide = Math.sign(player.position.x || 1);
+    const rimSide = player.position.x >= 0 ? -1 : 1;
     const rimTarget = {
       x: rimSide * (0.43 - charge * 0.035 + contest * 0.025),
       y: COURT.hoopHeight + 0.12,
       z: hoopZForShot
     };
-    const angleDegrees = (48 + charge * 8 + currentPlayer.shooting * 0.025) * skillShotBoost;
+    const angleDegrees = distanceToHoop < 2.5
+      ? 75
+      : (48 + charge * 8 + currentPlayer.shooting * 0.025) * skillShotBoost;
     const velocity = getFinishVelocity(start, rimTarget, angleDegrees)
       || getFinishVelocity(start, { x: 0, y: COURT.hoopHeight + 0.1, z: hoopZForShot }, 52);
     shotAnimationTimer = 0.3;
