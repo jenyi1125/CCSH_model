@@ -28,6 +28,9 @@ assert.match(s,/players\[0\]\.some\(q=>q\.position\.distanceTo\(p\.position\)<2\
 assert.match(s,/if\(pressure&&Math\.random\(\)<dt\*\.25\)passAI\(p\)/);
 assert.match(s,/p\.position\.z>=7\.4&&Math\.random\(\)<dt\*\.55/);
 assert.match(s,/if\(ball\.vel\.length\(\)<1\.1\)ball\.vel\.set\(0,0,0\)/);
+assert.match(s,/const edgeX=6\.45,edgeZ=12\.3/);
+assert.match(s,/ball\.mesh\.position\.x=clamp\(ball\.mesh\.position\.x,-edgeX,edgeX\)/);
+assert.match(s,/ball\.mesh\.position\.z=clamp\(ball\.mesh\.position\.z,-edgeZ,edgeZ\)/);
 assert.match(s,/scoreBasket\(ball\.shooter,ball\.dist>=7\?3:2\)/);
 assert.match(s,/resetPlay\(1-t\)/);
 assert.match(s,/if\(shotClock<=0&&ball\.owner\)/);
