@@ -13,7 +13,7 @@ assert.match(s,/function passAI\(p\)\{const mate=players\[p\.userData\.team\]/);
 assert.match(s,/new THREE\.CanvasTexture\(jerseyCanvas\)/);
 assert.match(s,/function clearObject\(root\)/);
 assert.match(s,/clearObject\(ball\?\.mesh\)/);
-assert.match(s,/fillText\(String\(index\+1\)/);
+assert.match(s,/fillText\(String\(profile\.number\|\|index\+1\)/);
 assert.match(s,/if\(e\.code==='KeyJ'\)steal\(\)/);
 assert.doesNotMatch(s,/0,-\.015,-13\.3\+i,\.0/);
 assert.match(s,/const crossedBoard=sign>0\?ball\.previous\.z<boardZ&&ball\.mesh\.position\.z>=boardZ/);
