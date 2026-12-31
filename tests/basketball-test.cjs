@@ -7,6 +7,7 @@ for(const token of ['KeyW','KeyK','KeyC','KeyP','Space','KeyD']) assert.ok(s.inc
 assert.match(s,/targetHoopZ=hoopZ/);
 assert.match(s,/function draw\(\).*cameraTeam/s);
 assert.match(s,/function steal\(\)/);
+assert.match(s,/function passAI\(p\)\{const mate=players\[p\.userData\.team\]/);
 assert.match(s,/new THREE\.CanvasTexture\(jerseyCanvas\)/);
 assert.match(s,/function clearObject\(root\)/);
 assert.match(s,/clearObject\(ball\?\.mesh\)/);
