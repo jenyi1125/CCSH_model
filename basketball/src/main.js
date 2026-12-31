@@ -27,6 +27,7 @@ function court(){
  const arc=[];for(let i=0;i<=60;i++){const a=(i/60-.5)*Math.PI;arc.push([Math.cos(a)*6.6,.035,z-sign*5.6+Math.sin(a)*6.6])}line3(arc,line,.035);
  }
  const ground=box(200,.25,200,mat(0x183d35),0,-.55,0);ground.receiveShadow=true;
+ const seatA=mat(0x174d73),seatB=mat(0x873b48),arenaWall=mat(0x142b37);for(const side of [-1,1]){for(let row=0;row<4;row++)box(1.05,.38,22,row%2?seatA:seatB,side*(8.05+row*.78),.18+row*.38,0);box(.35,4.5,31,arenaWall,side*11.6,2.2,0)}for(const sign of [-1,1]){for(let row=0;row<3;row++)box(12,.38,1.05,row%2?seatB:seatA,0,.18+row*.38,sign*(15.25+row*.78));box(20,4.5,.35,arenaWall,0,2.2,sign*18.1)}
 }
 function makePlayer(team,index){
  const profile=team===0&&index===0?selectedPlayer:playerRoster[(index+(team===0?1:5))%playerRoster.length];const g=new THREE.Group(),shirt=team===0?blue:red,shorts=team===0?shortBlue:shortRed;
