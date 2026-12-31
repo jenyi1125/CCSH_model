@@ -31,6 +31,8 @@ function makePlayer(team,index){
  const neck=cylinder(.12,.12,.18,skin,0,2.08,0,g);
  const head=sphere(.235,skin,0,2.34,0,g);head.scale.set(.86,1.05,.9);
  const hair=sphere(.24,dark,0,2.48,-.015,g);hair.scale.set(.9,.45,.92);
+ const eyeMat=mat(0x251c19),eyeL=sphere(.025,eyeMat,-.075,2.36,.205,g),eyeR=sphere(.025,eyeMat,.075,2.36,.205,g);sphere(.035,skin,0,2.29,.22,g);
+ const jerseyCanvas=document.createElement('canvas');jerseyCanvas.width=128;jerseyCanvas.height=128;const jerseyCtx=jerseyCanvas.getContext('2d');jerseyCtx.clearRect(0,0,128,128);jerseyCtx.fillStyle='#ffffff';jerseyCtx.font='900 88px sans-serif';jerseyCtx.textAlign='center';jerseyCtx.textBaseline='middle';jerseyCtx.fillText(String(index+1),64,66);const jerseyTexture=new THREE.CanvasTexture(jerseyCanvas);jerseyTexture.colorSpace=THREE.SRGBColorSpace;const jerseyNumber=new THREE.Mesh(new THREE.PlaneGeometry(.28,.32),new THREE.MeshBasicMaterial({map:jerseyTexture,transparent:true,side:THREE.DoubleSide}));jerseyNumber.position.set(0,1.58,.235);g.add(jerseyNumber);
  const shortsMesh=box(.68,.43,.38,shorts,0,1.02,0,g);
  const limbs=[];
  for(const side of [-1,1]){
