@@ -194,6 +194,21 @@ const finishDistance = Math.hypot(finishTarget.x - finishStart.x, finishTarget.z
 const finishTime = finishDistance / Math.hypot(finishVelocity.vx, finishVelocity.vz);
 const finishY = finishStart.y + finishVelocity.vy * finishTime - 0.5 * 9.81 * finishTime * finishTime;
 assert.ok(Math.abs(finishY - finishTarget.y) < 1e-8, 'finish trajectory must reach target height');
+// Charge-shot assist must solve a descending trajectory into the rim collision envelope.
+for (const hoopZ of [13.05, -13.05]) {
+  for (const startZ of [0, hoopZ * 0.55, hoopZ * 0.82]) {
+    const start = { x: 0, y: 1.45, z: startZ };
+    const target = { x: 0.43, y: 3.07, z: hoopZ };
+    const velocity = getFinishVelocity(start, target, 54);
+    assert.ok(velocity, 'rim-seeking shot should produce a valid ballistic solution');
+    const horizontalDistance = Math.hypot(target.x - start.x, target.z - start.z);
+    const flightTime = horizontalDistance / Math.hypot(velocity.vx, velocity.vz);
+    const arrivalY = start.y + velocity.vy * flightTime - 0.5 * 9.81 * flightTime * flightTime;
+    assert.ok(Math.abs(arrivalY - target.y) < 1e-7, 'assisted shot must reach the rim target height');
+    const arrival = { ...target, ...velocity };
+    assert.equal(resolveRimCollision(arrival, hoopZ), true, 'assisted shot target must intersect the rim collision envelope');
+  }
+}
 const rimBall = { x: 0.7, y: 2.95, z: 13.05, vx: -2, vy: 0, vz: 0 };
 assert.equal(resolveRimCollision(rimBall, 13.05), true);
 assert.ok(rimBall.vx > 0, 'rim contact must reflect incoming horizontal velocity');
