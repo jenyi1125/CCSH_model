@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node tests/verify.cjs && node tests/plaza-test.cjs && node tests/track-test.cjs && node tests/basketball-test.cjs",
+    "test": "node tests/verify.cjs && node tests/plaza-test.cjs && node tests/track-test.cjs && node tests/basketball-test.cjs && node tests/basketball-browser-test.cjs",
     "build": "esbuild src/main.js --bundle --minify --outfile=campus.js",
     "build:pages": "npm run build && node scripts/package-pages.cjs"
   },
