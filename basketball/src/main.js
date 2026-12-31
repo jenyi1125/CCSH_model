@@ -272,6 +272,8 @@ let lastX = 0;
 let charging = false;
 let charge = 0;
 let score = 0;
+let opponentScore = 0;
+let opponentAttackTimer = 0;
 let shot = null;
 let looseBall = null;
 let stealCooldown = 0;
@@ -293,6 +295,7 @@ let skillActive = 0;
 let skillCooldown = 0;
 const skillStatus = document.querySelector('#skill-status');
 const scoreElement = document.querySelector('#score');
+const opponentScoreElement = document.querySelector('#opponent-score');
 const chargeElement = document.querySelector('#charge-fill');
 const ballState = { y: 1.05, vy: -1.8 };
 const possession = createPossessionState({ team: 'player', phase: 'live' });
@@ -304,6 +307,7 @@ function startInbound(team, reason) {
   awardPossession(possession, team, reason, 0.9);
   shot = null; looseBall = null; charging = false; charge = 0; keys.clear();
   protecting = false; postingUp = false;
+  opponentAttackTimer = 0;
   if (team === 'player') {
     player.position.set(0, 0, 0); defender.position.set(0, 0, 5);
     dribbleHand = 1; ballState.y = 1.05; ballState.vy = -1.8;
@@ -442,11 +446,14 @@ renderer.domElement.addEventListener('pointermove', (event) => {
 if (restartButton) {
   restartButton.addEventListener('click', () => {
     score = 0;
+    opponentScore = 0;
+    opponentAttackTimer = 0;
     if (scoreElement) scoreElement.textContent = '0';
+    if (opponentScoreElement) opponentScoreElement.textContent = '0';
     if (gameOverPanel) gameOverPanel.hidden = true;
     possession.team = 'player'; possession.phase = 'live'; possession.inboundRemaining = 0;
     syncPossessionHud();
-    if (gameOverMessage) gameOverMessage.textContent = '先得到 11 分獲勝，或在 3 分鐘內盡可能得分';
+    if (gameOverMessage) gameOverMessage.textContent = '先得到 11 分獲勝，或在 3 分鐘內爭取較高分數';
     matchTimeRemaining = 180;
     if (gameClockElement) gameClockElement.textContent = formatMatchClock(matchTimeRemaining);
     gameOver = false;
@@ -487,7 +494,7 @@ function animate() {
       gameOver = true;
       keys.clear();
       charging = false;
-      if (gameOverMessage) gameOverMessage.textContent = `時間到！最終得分：${score} 分`;
+      if (gameOverMessage) gameOverMessage.textContent = `時間到！我方 ${score}：${opponentScore} 對方`;
       if (gameOverPanel) gameOverPanel.hidden = false;
     }
   }
@@ -519,7 +526,7 @@ function animate() {
   const moving = movement.lengthSq() > 0;
   const previousPlayerPosition = { x: player.position.x, z: player.position.z };
   let speed = 0;
-  if (moving && !gameOver && canControlBall(possession, 'player') && !shot && !looseBall) {
+  if (moving && !gameOver && (canControlBall(possession, 'player') || (possession.team === 'defender' && possession.phase === 'live')) && !shot && !looseBall) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
     if (trickType === 'hesitation' && trickTimer > 0) speed = baseSpeed * 0.28;
     else if (postingUp) speed = baseSpeed * 0.55;
@@ -572,32 +579,33 @@ function animate() {
   defender.position.y = contesting ? 0.28 : 0;
   for (const arm of defenderArms) arm.rotation.x = contesting ? -1.05 : 0;
 
-  // Teammates keep five-out spacing while the four off-ball defenders track them.
-  const attackDirection = player.position.z >= 0 ? 1 : -1;
+  // Both teams maintain five-out spacing; the off-ball team matches up defensively.
+  const attackingTeam = possession.team === 'player' ? player : defender;
+  const defendingTeam = possession.team === 'player' ? opponentTeam : teammates;
+  const attackDirection = attackingTeam.position.z >= 0 ? 1 : -1;
   for (let i = 0; i < 4; i++) {
     const slot = teamSlots[i];
-    const ally = teammates[i];
+    const attacker = possession.team === 'player' ? teammates[i] : opponentTeam[i];
+    const marker = defendingTeam[i];
     const targetX = THREE.MathUtils.clamp(slot.x, -COURT.playerLimitX, COURT.playerLimitX);
-    const targetZ = THREE.MathUtils.clamp(player.position.z + attackDirection * slot.z, -COURT.playerLimitZ, COURT.playerLimitZ);
-    const allyBlend = 1 - Math.exp(-2.8 * dt);
-    ally.position.x += (targetX - ally.position.x) * allyBlend;
-    ally.position.z += (targetZ - ally.position.z) * allyBlend;
-    ally.rotation.y = Math.atan2(player.position.x - ally.position.x, player.position.z - ally.position.z);
-
-    const marker = opponentTeam[i];
-    const dx = ally.position.x - marker.position.x;
-    const dz = ally.position.z - marker.position.z;
-    const markerDistance = Math.hypot(dx, dz) || 1;
-    const markerStep = Math.min(markerDistance - 1.05, 3.25 * dt);
-    if (markerStep > 0) {
-      marker.position.x += dx / markerDistance * markerStep;
-      marker.position.z += dz / markerDistance * markerStep;
+    const targetZ = THREE.MathUtils.clamp(attackingTeam.position.z + attackDirection * slot.z, -COURT.playerLimitZ, COURT.playerLimitZ);
+    const blend = 1 - Math.exp(-2.8 * dt);
+    attacker.position.x += (targetX - attacker.position.x) * blend;
+    attacker.position.z += (targetZ - attacker.position.z) * blend;
+    attacker.rotation.y = Math.atan2(attackingTeam.position.x - attacker.position.x, attackingTeam.position.z - attacker.position.z);
+    const dx = attacker.position.x - marker.position.x;
+    const dz = attacker.position.z - marker.position.z;
+    const distance = Math.hypot(dx, dz) || 1;
+    const step = Math.min(distance - 1.05, 3.25 * dt);
+    if (step > 0) {
+      marker.position.x += dx / distance * step;
+      marker.position.z += dz / distance * step;
     }
     marker.position.x = THREE.MathUtils.clamp(marker.position.x, -COURT.defenderLimitX, COURT.defenderLimitX);
     marker.position.z = THREE.MathUtils.clamp(marker.position.z, -COURT.defenderLimitZ, COURT.defenderLimitZ);
-    marker.rotation.y = Math.atan2(ally.position.x - marker.position.x, ally.position.z - marker.position.z);
-    const stride = Math.sin(elapsed * 8 + i * 1.7) * Math.min(0.22, markerDistance * 0.035);
-    ally.position.y = Math.abs(stride);
+    marker.rotation.y = Math.atan2(attacker.position.x - marker.position.x, attacker.position.z - marker.position.z);
+    const stride = Math.sin(elapsed * 8 + i * 1.7) * Math.min(0.22, distance * 0.035);
+    attacker.position.y = Math.abs(stride);
     marker.position.y = Math.abs(stride * 0.8);
   }
 
@@ -638,9 +646,9 @@ function animate() {
         feedbackElement.hidden = false;
         feedbackTimer = 1.4;
       }
-      if (score >= targetScore) {
+      if (score >= targetScore || opponentScore >= targetScore) {
         gameOver = true;
-        if (gameOverMessage) gameOverMessage.textContent = `達成 ${targetScore} 分！練習挑戰成功`;
+        if (gameOverMessage) gameOverMessage.textContent = score >= targetScore ? `我方達成 ${targetScore} 分，獲勝！` : `對方達成 ${targetScore} 分，敗北。`;
         keys.clear();
         charging = false;
         if (gameOverPanel) gameOverPanel.hidden = false;
@@ -745,16 +753,30 @@ function animate() {
     }
   }
   if (possession.team === 'defender' && possession.phase === 'live') {
-    const dx = player.position.x - defender.position.x;
-    const dz = player.position.z - defender.position.z;
-    const distance = Math.hypot(dx, dz) || 1;
-    if (distance > 1.1) {
-      const step = Math.min(distance - 1.1, 3.0 * dt);
-      defender.position.x += dx / distance * step;
-      defender.position.z += dz / distance * step;
+    opponentAttackTimer += dt;
+    const opponentHoopZ = player.position.z >= 0 ? -COURT.hoopZ : COURT.hoopZ;
+    const direction = Math.sign(opponentHoopZ - defender.position.z) || 1;
+    const targetZ = opponentHoopZ - direction * 1.65;
+    const dx = -defender.position.x;
+    const dz = targetZ - defender.position.z;
+    const distanceToHoop = Math.hypot(dx, dz);
+    const step = Math.min(distanceToHoop, 2.9 * dt);
+    if (distanceToHoop > 0.05) {
+      defender.position.x += dx / distanceToHoop * step;
+      defender.position.z += dz / distanceToHoop * step;
     }
-    ball.position.set(defender.position.x + 0.38, 1.0 + Math.abs(Math.sin(elapsed * 7)) * 0.35, defender.position.z);
-    if (distance < 1.35) startInbound('player', '防守成功取得球權');
+    defender.rotation.y = Math.atan2(dx, dz);
+    ball.position.set(defender.position.x + 0.38, 0.9 + Math.abs(Math.sin(elapsed * 8)) * 0.38, defender.position.z);
+    const userDefensivePressure = Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z);
+    if (userDefensivePressure < 1.15) {
+      startInbound('player', '防守抄截成功');
+      if (feedbackElement) { feedbackElement.textContent = '成功防守！球權轉換'; feedbackElement.hidden = false; feedbackTimer = 1.2; }
+    } else if (distanceToHoop < 0.65 || opponentAttackTimer > 5.5) {
+      opponentScore += 2;
+      if (opponentScoreElement) opponentScoreElement.textContent = String(opponentScore);
+      if (feedbackElement) { feedbackElement.textContent = '對方進球 +2'; feedbackElement.hidden = false; feedbackTimer = 1.2; }
+      startInbound('player', '對方得分');
+    }
   }
   ball.rotation.z += dt * 4.5;
 
