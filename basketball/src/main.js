@@ -69,11 +69,18 @@ function update(dt){if(paused)return;clock-=dt;shotClock-=dt;stealCooldown=Math.
  else if(ball.air){
   ball.previous={x:ball.mesh.position.x,y:ball.mesh.position.y,z:ball.mesh.position.z};
   ball.mesh.position.addScaledVector(ball.vel,dt);ball.vel.y-=9.81*dt;
-  if(ball.shot&&!ball.scored&&ball.previous.y>3.05&&ball.mesh.position.y<=3.05){
-   const t=(3.05-ball.previous.y)/(ball.mesh.position.y-ball.previous.y);
-   const x=ball.previous.x+(ball.mesh.position.x-ball.previous.x)*t;
-   const z=ball.previous.z+(ball.mesh.position.z-ball.previous.z)*t;
-   if(Math.abs(x)<ball.shotRadius&&Math.abs(z-ball.targetHoopZ)<ball.shotRadius){scoreBasket(ball.shooter,ball.dist>=7?3:2);return}
+  if(ball.shot){
+   const sign=Math.sign(ball.targetHoopZ),boardZ=ball.targetHoopZ+sign*.8;
+   const crossedBoard=sign>0?ball.previous.z<boardZ&&ball.mesh.position.z>=boardZ:ball.previous.z>boardZ&&ball.mesh.position.z<=boardZ;
+   if(crossedBoard&&Math.abs(ball.mesh.position.x)<.9&&ball.mesh.position.y>2.6&&ball.mesh.position.y<4.2){ball.mesh.position.z=boardZ-sign*.25;ball.vel.z=-sign*Math.abs(ball.vel.z)*.55;ball.vel.x*=.82;ball.vel.y*=.78;note('碰到籃板！')}
+   if(!ball.scored&&ball.previous.y>3.05&&ball.mesh.position.y<=3.05){
+    const t=(3.05-ball.previous.y)/(ball.mesh.position.y-ball.previous.y);
+    const x=ball.previous.x+(ball.mesh.position.x-ball.previous.x)*t;
+    const z=ball.previous.z+(ball.mesh.position.z-ball.previous.z)*t;
+    const radial=Math.hypot(x,z-ball.targetHoopZ);
+    if(Math.abs(x)<ball.shotRadius&&Math.abs(z-ball.targetHoopZ)<ball.shotRadius){scoreBasket(ball.shooter,ball.dist>=7?3:2);return}
+    if(radial<.72){const nx=x/(radial||1),nz=(z-ball.targetHoopZ)/(radial||1),dot=ball.vel.x*nx+ball.vel.z*nz;if(dot<0){ball.vel.x-=1.45*dot*nx;ball.vel.z-=1.45*dot*nz;ball.vel.y=Math.max(1,Math.abs(ball.vel.y)*.3);note('球碰框彈出！')}}
+   }
   }
   if(ball.mesh.position.y<.24){ball.mesh.position.y=.24;ball.vel.y=Math.abs(ball.vel.y)*.36;ball.vel.x*=.78;ball.vel.z*=.78;if(ball.vel.length()<1.1)ball.vel.set(0,0,0);if(ball.shot){ball.shot=false;note('球彈框！搶籃板！')}}
   if(ball.target&&ball.mesh.position.distanceTo(new THREE.Vector3(ball.target.position.x,1.2,ball.target.position.z))<.85&&ball.mesh.position.y<2.4){possession(ball.target);if(ball.target.userData.team===0)controlled=ball.target;ball.target=null;shotClock=24}
