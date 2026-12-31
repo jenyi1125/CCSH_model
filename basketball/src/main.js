@@ -71,7 +71,7 @@ function update(dt){if(paused)return;clock-=dt;shotClock-=dt;stealCooldown=Math.
   if(ball.mesh.position.y<.24){ball.mesh.position.y=.24;ball.vel.y=Math.abs(ball.vel.y)*.36;ball.vel.x*=.78;ball.vel.z*=.78;if(ball.vel.length()<1.1)ball.air=false;if(ball.shot){ball.shot=false;note('球彈框！搶籃板！')}}
   if(ball.target&&ball.mesh.position.distanceTo(new THREE.Vector3(ball.target.position.x,1.2,ball.target.position.z))<.85&&ball.mesh.position.y<2.4){possession(ball.target);if(ball.target.userData.team===0)controlled=ball.target;ball.target=null;shotClock=24}
   if(!ball.shot&&!ball.owner){let nearest=null,best=1.35;for(const arr of players)for(const p of arr){const d=Math.hypot(p.position.x-ball.mesh.position.x,p.position.z-ball.mesh.position.z);if(d<best&&ball.mesh.position.y<1.5){best=d;nearest=p}}if(nearest){possession(nearest);if(nearest.userData.team===0)controlled=nearest;shotClock=24}}
- }}
+ }
  for(const arr of players)for(const p of arr){const moving=p.userData.moving?1:0,phase=performance.now()*.009+p.userData.phase;for(let i=0;i<4;i++){const limb=p.userData.limbs[i];limb.rotation.x=moving?Math.sin(phase+(i%2)*Math.PI)*.55:Math.sin(phase)*.035}p.position.y=moving?Math.abs(Math.sin(phase*2))*.045:0}
  if(ball.mesh)ball.mesh.rotation.x+=dt*4;hud()}
 function draw(){const p=controlled.position,team=ball.owner?ball.owner.userData.team:(ball.shot?ball.shooter:cameraTeam),dir=team===0?-1:1;const desired=new THREE.Vector3(p.x*.48,8.8,p.z-dir*12.5);camera.position.lerp(desired,.075);camera.lookAt(p.x*.55,1.1,p.z+dir*2.8);renderer.render(scene,camera)}
