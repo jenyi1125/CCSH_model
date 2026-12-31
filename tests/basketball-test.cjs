@@ -7,6 +7,8 @@ for(const token of ['KeyW','KeyK','KeyC','KeyP','Space','KeyD']) assert.ok(s.inc
 assert.match(s,/targetHoopZ=hoopZ/);
 assert.match(s,/function draw\(\).*cameraTeam/s);
 assert.match(s,/function steal\(\)/);
+assert.match(s,/new THREE\.CanvasTexture\(jerseyCanvas\)/);
+assert.match(s,/fillText\(String\(index\+1\)/);
 assert.match(s,/if\(e\.code==='KeyJ'\)steal\(\)/);
 assert.doesNotMatch(s,/0,-\.015,-13\.3\+i,\.0/);
 assert.match(s,/ball\.previous\.y>3\.05&&ball\.mesh\.position\.y<=3\.05/);
