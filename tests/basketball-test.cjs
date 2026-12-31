@@ -17,6 +17,9 @@ assert.match(html, /charge-fill/);
 assert.match(html, /5V5 MATCH/);
 assert.match(source, /const teammates = Array.from\(\{ length: 4 \}/);
 assert.match(source, /const opponentTeam = Array.from\(\{ length: 4 \}/);
+assert.match(source, /ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD'/, 'arrow keys should map to the same forward/back/left/right controls as WASD');
+assert.match(source, /canPickupLooseBall\(looseBall, player\.position, \{ radius: 1\.35, minimumAge: 0\.12 \}\)/, 'rebound pickup should use a forgiving recovery radius');
+assert.match(source, /CylinderGeometry\(0\.29, 0\.39, 0\.92, 12\)/, 'team players should use a distinct torso silhouette instead of capsule bodies');
 assert.match(source, /Both teams maintain five-out spacing/);
 assert.match(source, /opponentAttackTimer/);
 assert.match(source, /opponentScoreElement/);
@@ -163,6 +166,7 @@ assert.ok(dribble.vy > 0, 'dribble ball must bounce upward after floor contact')
 assert.equal(crossoverBlend(0), 0);
 assert.ok(crossoverBlend(0.17) > 0.99);
 assert.equal(canPickupLooseBall({x:0.2,y:0.25,z:0.2,age:0.3},{x:0,z:0}),true,'player close to an old enough loose ball should recover it');
+assert.equal(canPickupLooseBall({x:1.2,y:0.25,z:0,age:0.15},{x:0,z:0},{radius:1.35,minimumAge:0.12}),true,'player should recover a nearby rebound within the gameplay pickup radius');
 assert.equal(canPickupLooseBall({x:0.2,y:0.25,z:0.2,age:0.1},{x:0,z:0}),false,'pickup grace period should prevent immediate recovery');
 assert.equal(canPickupLooseBall({x:2,y:0.25,z:2,age:0.3},{x:0,z:0}),false,'distant loose ball should not be picked up');
 const loose = { x: 0, y: 0.26, z: 0, vx: 2, vy: -1, vz: 0, age: 0 };
