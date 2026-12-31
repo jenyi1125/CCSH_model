@@ -19,7 +19,7 @@ const root = document.querySelector('#game');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#9cc8e8');
 scene.fog = new THREE.Fog('#9cc8e8', 34, 78);
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 120);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 140);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
@@ -121,6 +121,45 @@ for (const side of [-1, 1]) {
 }
 scene.add(defender);
 defender.position.set(0, 0, 5);
+
+// 5-on-5 lineups: the controlled player + four spacing teammates,
+// matched by four AI defenders plus the primary on-ball defender.
+function createTeamActor(color) {
+  const actor = new THREE.Group();
+  const uniform = new THREE.MeshStandardMaterial({ color });
+  const skinTone = new THREE.MeshStandardMaterial({ color: '#bd805d' });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.62, 4, 9), uniform);
+  body.position.y = 1.42;
+  actor.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinTone);
+  head.position.y = 2.18;
+  actor.add(head);
+  const shortsMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.16, 3, 8), new THREE.MeshStandardMaterial({ color: '#202a38' }));
+  shortsMesh.position.y = 0.82;
+  actor.add(shortsMesh);
+  for (const side of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.48, 3, 7), new THREE.MeshStandardMaterial({ color: '#202a38' }));
+    leg.position.set(side * 0.19, 0.43, 0);
+    actor.add(leg);
+  }
+  return actor;
+}
+const teammates = Array.from({ length: 4 }, () => {
+  const actor = createTeamActor('#2368a0');
+  scene.add(actor);
+  return actor;
+});
+const opponentTeam = Array.from({ length: 4 }, () => {
+  const actor = createTeamActor('#a7353d');
+  scene.add(actor);
+  return actor;
+});
+const teamSlots = [
+  { x: -5.15, z: -2.4 },
+  { x: -2.85, z: 2.8 },
+  { x: 2.85, z: 2.8 },
+  { x: 5.15, z: -2.4 }
+];
 
 const jersey = new THREE.MeshStandardMaterial({ color: '#2368a0' });
 const skin = new THREE.MeshStandardMaterial({ color: '#bd805d' });
@@ -533,6 +572,35 @@ function animate() {
   defender.position.y = contesting ? 0.28 : 0;
   for (const arm of defenderArms) arm.rotation.x = contesting ? -1.05 : 0;
 
+  // Teammates keep five-out spacing while the four off-ball defenders track them.
+  const attackDirection = player.position.z >= 0 ? 1 : -1;
+  for (let i = 0; i < 4; i++) {
+    const slot = teamSlots[i];
+    const ally = teammates[i];
+    const targetX = THREE.MathUtils.clamp(slot.x, -COURT.playerLimitX, COURT.playerLimitX);
+    const targetZ = THREE.MathUtils.clamp(player.position.z + attackDirection * slot.z, -COURT.playerLimitZ, COURT.playerLimitZ);
+    const allyBlend = 1 - Math.exp(-2.8 * dt);
+    ally.position.x += (targetX - ally.position.x) * allyBlend;
+    ally.position.z += (targetZ - ally.position.z) * allyBlend;
+    ally.rotation.y = Math.atan2(player.position.x - ally.position.x, player.position.z - ally.position.z);
+
+    const marker = opponentTeam[i];
+    const dx = ally.position.x - marker.position.x;
+    const dz = ally.position.z - marker.position.z;
+    const markerDistance = Math.hypot(dx, dz) || 1;
+    const markerStep = Math.min(markerDistance - 1.05, 3.25 * dt);
+    if (markerStep > 0) {
+      marker.position.x += dx / markerDistance * markerStep;
+      marker.position.z += dz / markerDistance * markerStep;
+    }
+    marker.position.x = THREE.MathUtils.clamp(marker.position.x, -COURT.defenderLimitX, COURT.defenderLimitX);
+    marker.position.z = THREE.MathUtils.clamp(marker.position.z, -COURT.defenderLimitZ, COURT.defenderLimitZ);
+    marker.rotation.y = Math.atan2(ally.position.x - marker.position.x, ally.position.z - marker.position.z);
+    const stride = Math.sin(elapsed * 8 + i * 1.7) * Math.min(0.22, markerDistance * 0.035);
+    ally.position.y = Math.abs(stride);
+    marker.position.y = Math.abs(stride * 0.8);
+  }
+
   const gait = moving ? Math.sin(elapsed * (speed > 5 ? 13 : 9)) * 0.62 : 0;
   legs[0].rotation.x = gait;
   legs[1].rotation.x = -gait;
@@ -692,11 +760,11 @@ function animate() {
 
   const target = new THREE.Vector3(
     player.position.x - Math.sin(yaw) * 7,
-    4.2,
+    5.1,
     player.position.z - Math.cos(yaw) * 7
   );
   camera.position.lerp(target, 1 - Math.exp(-5 * dt));
-  camera.lookAt(player.position.x, 1.35, player.position.z);
+  camera.lookAt(player.position.x + Math.sin(yaw) * 1.8, 1.25, player.position.z + Math.cos(yaw) * 1.8);
   renderer.render(scene, camera);
 }
 animate();
