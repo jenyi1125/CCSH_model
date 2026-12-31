@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const s=fs.readFileSync('basketball/src/main.js','utf8');
 const h=fs.readFileSync('basketball/index.html','utf8');
-for(const token of ["from 'three'","new THREE.WebGLRenderer","function makePlayer(team,index)","function makeBall()","function launchShot(p,team,power)","function shoot(power)","function opponentShot(p)","function scoreBasket(t,n)","function update(dt)","function draw()","new THREE.PerspectiveCamera"]) assert.ok(s.includes(token),token);
+for(const token of ["from 'three'","new THREE.WebGLRenderer","function makePlayer(team,index)","function makeBall()","function launchShot(p,team,power)","function shoot(power)","function opponentShot(p)","function scoreBasket(t,n)","function update(dt)","function draw(dt)","new THREE.PerspectiveCamera"]) assert.ok(s.includes(token),token);
 for(const token of ['KeyW','KeyK','KeyE','KeyL','KeyC','KeyP','Space','KeyD']) assert.ok(s.includes(token),token);
 assert.match(s,/targetHoopZ=hoopZ/);
 assert.match(s,/function draw\(dt\).*cameraTeam/s);
