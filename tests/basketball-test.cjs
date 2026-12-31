@@ -19,6 +19,8 @@ assert.match(s,/Math\.abs\(z-ball\.targetHoopZ\)<ball\.shotRadius/);
 assert.match(s,/ball\.shotRadius=\.15\+\.14/);
 assert.match(s,/charge>=\.65&&charge<=\.8/);
 assert.match(s,/完美出手！/);
+assert.match(s,/players\[0\]\.some\(q=>q\.position\.distanceTo\(p\.position\)<2\.2\)/);
+assert.match(s,/if\(pressure&&Math\.random\(\)<dt\*\.25\)passAI\(p\)/);
 assert.match(s,/p\.position\.z>=7\.4&&Math\.random\(\)<dt\*\.55/);
 assert.match(s,/if\(ball\.vel\.length\(\)<1\.1\)ball\.vel\.set\(0,0,0\)/);
 assert.match(s,/scoreBasket\(ball\.shooter,ball\.dist>=7\?3:2\)/);
