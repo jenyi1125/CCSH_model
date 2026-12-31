@@ -100,7 +100,7 @@ const player = new THREE.Group();
 scene.add(player);
 
 const defender = new THREE.Group();
-const defenderBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.65, 4, 10), new THREE.MeshStandardMaterial({ color: '#a7353d' }));
+const defenderBody = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.43, 1.18, 12), new THREE.MeshStandardMaterial({ color: '#a7353d' }));
 defenderBody.position.y = 1.5;
 defender.add(defenderBody);
 const defenderHead = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 12), new THREE.MeshStandardMaterial({ color: '#bd805d' }));
@@ -126,21 +126,37 @@ defender.position.set(0, 0, 5);
 // matched by four AI defenders plus the primary on-ball defender.
 function createTeamActor(color) {
   const actor = new THREE.Group();
-  const uniform = new THREE.MeshStandardMaterial({ color });
-  const skinTone = new THREE.MeshStandardMaterial({ color: '#bd805d' });
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.62, 4, 9), uniform);
-  body.position.y = 1.42;
+  const uniform = new THREE.MeshStandardMaterial({ color, roughness: 0.72 });
+  const skinTone = new THREE.MeshStandardMaterial({ color: '#bd805d', roughness: 0.9 });
+  const shortsMaterial = new THREE.MeshStandardMaterial({ color: '#17263b' });
+  const shoeMaterial = new THREE.MeshStandardMaterial({ color: '#f1eee5' });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.39, 0.92, 12), uniform);
+  body.position.y = 1.48;
   actor.add(body);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), skinTone);
-  head.position.y = 2.18;
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.16, 10), skinTone);
+  neck.position.y = 2.02;
+  actor.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 16, 12), skinTone);
+  head.scale.set(0.88, 1.12, 0.9);
+  head.position.y = 2.23;
   actor.add(head);
-  const shortsMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.31, 0.16, 3, 8), new THREE.MeshStandardMaterial({ color: '#202a38' }));
+  const shortsMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.31, 0.42, 12), shortsMaterial);
   shortsMesh.position.y = 0.82;
   actor.add(shortsMesh);
   for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.48, 3, 7), new THREE.MeshStandardMaterial({ color: '#202a38' }));
-    leg.position.set(side * 0.19, 0.43, 0);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.72, 9), skinTone);
+    arm.position.set(side * 0.43, 1.48, 0);
+    arm.rotation.z = side * -0.12;
+    actor.add(arm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), skinTone);
+    hand.position.set(side * 0.46, 1.08, 0);
+    actor.add(hand);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.105, 0.55, 9), skinTone);
+    leg.position.set(side * 0.17, 0.35, 0);
     actor.add(leg);
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.13, 0.38), shoeMaterial);
+    shoe.position.set(side * 0.17, 0.08, 0.08);
+    actor.add(shoe);
   }
   return actor;
 }
@@ -199,7 +215,7 @@ if (playerSelect) {
   playerSelect.value = currentPlayer.id;
 }
 applyPlayer(currentPlayer.id);
-const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.65, 4, 10), jersey);
+const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.43, 1.28, 12), jersey);
 torso.position.y = 1.55;
 player.add(torso);
 const numberDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.34), new THREE.MeshBasicMaterial({ map: numberTexture, transparent: true, depthWrite: false }));
@@ -371,12 +387,16 @@ addEventListener('keydown', (event) => {
     player.position.addScaledVector(side, dribbleHand * crossoverStep * (currentPlayer.skillType === 'handle' && skillActive > 0 ? 1.2 : 1));
   }
   keys.add(event.code);
+  const arrowAliases = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' };
+  if (arrowAliases[event.code]) keys.add(arrowAliases[event.code]);
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
     event.preventDefault();
   }
 });
 addEventListener('keyup', (event) => {
   keys.delete(event.code);
+  const arrowAliases = { ArrowUp: 'KeyW', ArrowDown: 'KeyS', ArrowLeft: 'KeyA', ArrowRight: 'KeyD' };
+  if (arrowAliases[event.code]) keys.delete(arrowAliases[event.code]);
   if (event.code === 'KeyF') protecting = false;
   if (event.code === 'KeyR') postingUp = false;
   if (event.code === 'Space' && charging && canControlBall(possession, 'player')) {
@@ -526,7 +546,7 @@ function animate() {
   const moving = movement.lengthSq() > 0;
   const previousPlayerPosition = { x: player.position.x, z: player.position.z };
   let speed = 0;
-  if (moving && !gameOver && (canControlBall(possession, 'player') || (possession.team === 'defender' && possession.phase === 'live')) && !shot && !looseBall) {
+  if (moving && !gameOver && (canControlBall(possession, 'player') || (possession.team === 'defender' && possession.phase === 'live')) && !shot) {
     const baseSpeed = 4 + currentPlayer.speed / 100 * 2.8;
     if (trickType === 'hesitation' && trickTimer > 0) speed = baseSpeed * 0.28;
     else if (postingUp) speed = baseSpeed * 0.55;
@@ -686,7 +706,7 @@ function animate() {
   } else if (looseBall && possession.team === 'player') {
     stepLooseBall(looseBall, dt);
     ball.position.set(looseBall.x, looseBall.y, looseBall.z);
-    if (canPickupLooseBall(looseBall, player.position)) {
+    if (canPickupLooseBall(looseBall, player.position, { radius: 1.35, minimumAge: 0.12 })) {
       looseBall = null;
       possession.phase = 'live';
       syncPossessionHud();
