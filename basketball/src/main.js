@@ -70,6 +70,11 @@ function update(dt){if(paused)return;clock-=dt;shotClock-=dt;stealCooldown=Math.
  else if(ball.air){
   ball.previous={x:ball.mesh.position.x,y:ball.mesh.position.y,z:ball.mesh.position.z};
   ball.mesh.position.addScaledVector(ball.vel,dt);ball.vel.y-=9.81*dt;
+  // Keep missed shots and deflections recoverable: players cannot leave the court,
+  // so a loose ball must be returned to their reachable area instead of escaping forever.
+  const edgeX=6.45,edgeZ=12.3;
+  if(Math.abs(ball.mesh.position.x)>edgeX){ball.mesh.position.x=clamp(ball.mesh.position.x,-edgeX,edgeX);ball.vel.x*=-.55;if(ball.shot){ball.shot=false;note('球出界邊線附近，追球！')}}
+  if(Math.abs(ball.mesh.position.z)>edgeZ){ball.mesh.position.z=clamp(ball.mesh.position.z,-edgeZ,edgeZ);ball.vel.z*=-.55;if(ball.shot){ball.shot=false;note('球飛向底線，追球！')}}
   if(ball.shot){
    const sign=Math.sign(ball.targetHoopZ),boardZ=ball.targetHoopZ+sign*.8;
    const crossedBoard=sign>0?ball.previous.z<boardZ&&ball.mesh.position.z>=boardZ:ball.previous.z>boardZ&&ball.mesh.position.z<=boardZ;
