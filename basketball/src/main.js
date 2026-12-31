@@ -775,6 +775,12 @@ function animate() {
       opponentScore += 2;
       if (opponentScoreElement) opponentScoreElement.textContent = String(opponentScore);
       if (feedbackElement) { feedbackElement.textContent = '對方進球 +2'; feedbackElement.hidden = false; feedbackTimer = 1.2; }
+      if (opponentScore >= targetScore) {
+        gameOver = true;
+        keys.clear();
+        if (gameOverMessage) gameOverMessage.textContent = `對方達成 ${targetScore} 分，獲勝！`;
+        if (gameOverPanel) gameOverPanel.hidden = false;
+      }
       startInbound('player', '對方得分');
     }
   }
