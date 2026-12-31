@@ -339,32 +339,49 @@ addEventListener('keyup', (event) => {
   if (event.code === 'Space' && charging && canControlBall(possession, 'player')) {
     charging = false;
     audio.playShot();
-    const direction = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
-    const hoopZForShot = direction.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
+    // Shot assist: release direction is gently corrected toward the attacking hoop,
+    // then a ballistic solution sends the ball into the rim's collision volume.
+    const hoopZForShot = player.position.z >= 0 ? COURT.hoopZ : -COURT.hoopZ;
     const directionToHoop = hoopZForShot - player.position.z;
     const distanceToHoop = Math.hypot(player.position.x, directionToHoop);
-    const nearRim = Math.abs(directionToHoop) < 4.5;
+    const nearRim = distanceToHoop < 4.5;
     const closeFinish = nearRim && currentPlayer.skillType === 'finish' && skillActive > 0;
-    const dunkBoost = nearRim ? 0.9 + currentPlayer.dunk / 100 * 0.2 : 1;
-    const skillShotBoost = skillActive > 0 && currentPlayer.skillType === 'shooting' ? 1.12 : (closeFinish ? 1.08 : 1);
+    const skillShotBoost = skillActive > 0 && currentPlayer.skillType === 'shooting' ? 1.08 : (closeFinish ? 1.04 : 1);
     const defenderDistance = Math.hypot(player.position.x - defender.position.x, player.position.z - defender.position.z);
     const contest = THREE.MathUtils.clamp((2.5 - defenderDistance) / 2.5, 0, 1);
-    const speed = (8.8 + charge * 7.2) * (0.88 + currentPlayer.shooting / 500) * skillShotBoost * dunkBoost;
-    const angle = THREE.MathUtils.degToRad(closeFinish ? 57 : 47 + currentPlayer.shooting * 0.05);
+    const start = {
+      x: player.position.x,
+      y: 1.45,
+      z: player.position.z + Math.sign(directionToHoop || 1) * 0.35
+    };
+    // Aim just inside the rim's collision envelope; charge changes the arc,
+    // while shot quality and defensive pressure change the small lateral offset.
+    const rimSide = Math.sign(player.position.x || 1);
+    const rimTarget = {
+      x: rimSide * (0.43 - charge * 0.035 + contest * 0.025),
+      y: COURT.hoopHeight + 0.12,
+      z: hoopZForShot
+    };
+    const angleDegrees = (48 + charge * 8 + currentPlayer.shooting * 0.025) * skillShotBoost;
+    const velocity = getFinishVelocity(start, rimTarget, angleDegrees)
+      || getFinishVelocity(start, { x: 0, y: COURT.hoopHeight + 0.1, z: hoopZForShot }, 52);
     shotAnimationTimer = 0.3;
     charge = 0;
-    shot = {
-      x: player.position.x + direction.x * 0.35,
-      y: 1.45,
-      z: player.position.z + direction.z * 0.35,
-      vx: direction.x * speed * Math.cos(angle),
-      vy: speed * Math.sin(angle),
-      vz: direction.z * speed * Math.cos(angle),
-      age: 0,
-      hoopZ: hoopZForShot,
-      points: getShotPoints(distanceToHoop),
-      accuracyRadius: 0.23 * (1 - contest * 0.55)
-    };
+    if (velocity) {
+      shot = {
+        ...start,
+        ...velocity,
+        age: 0,
+        hoopZ: hoopZForShot,
+        points: getShotPoints(distanceToHoop),
+        accuracyRadius: 0.23 * (1 - contest * 0.2)
+      };
+    } else {
+      // Extremely close releases are redirected into a safe high-arc rim attempt.
+      const fallbackTarget = { x: 0, y: COURT.hoopHeight + 0.1, z: hoopZForShot };
+      const fallback = getFinishVelocity(start, fallbackTarget, 58);
+      if (fallback) shot = { ...start, ...fallback, age: 0, hoopZ: hoopZForShot, points: 2, accuracyRadius: 0.2 };
+    }
   }
 });
 
