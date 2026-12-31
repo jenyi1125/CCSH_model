@@ -549,7 +549,7 @@ function animate() {
         x: THREE.MathUtils.clamp(player.position.x, -COURT.defenderTargetLimitX, COURT.defenderTargetLimitX),
         z: player.position.z + defendSign * 1.6
       };
-  const defenderPose = gameOver || defenderStun > 0 || possession.phase !== 'live' ? { x: defender.position.x, z: defender.position.z } : moveDefender(
+  const defenderPose = gameOver || defenderStun > 0 || possession.phase !== 'live' || possession.team === 'defender' ? { x: defender.position.x, z: defender.position.z } : moveDefender(
     { x: defender.position.x, z: defender.position.z },
     defendTarget,
     dt,
@@ -557,7 +557,7 @@ function animate() {
   );
   defender.position.x = defenderPose.x;
   defender.position.z = THREE.MathUtils.clamp(defenderPose.z, -COURT.defenderLimitZ, COURT.defenderLimitZ);
-  const hadContact = resolvePlayerContact(player.position, defender.position, (protecting || postingUp) ? 1.0 : 0.84);
+  const hadContact = possession.team === 'player' && resolvePlayerContact(player.position, defender.position, (protecting || postingUp) ? 1.0 : 0.84);
   if (hadContact && foulCooldown <= 0 && isOffensiveFoul(movement, player.position, defender.position, { speed, protecting, postingUp })) {
     player.position.x = previousPlayerPosition.x;
     player.position.z = previousPlayerPosition.z;
