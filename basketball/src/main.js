@@ -598,9 +598,10 @@ function animate() {
       }
       shot = null;
       if (missedShot) {
-        const rebound = looseBall;
-        startInbound('defender', '投籃未進');
-        looseBall = rebound;
+        // A missed shot is a live rebound: keep player control available so
+        // the user can move toward the ball and recover it.
+        awardPossession(possession, 'player', '投籃未進', 0.25);
+        syncPossessionHud();
       } else {
         ballState.y = 1.05; ballState.vy = -1.8;
         startInbound('defender', '成功得分');
