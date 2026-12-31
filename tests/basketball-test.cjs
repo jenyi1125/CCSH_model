@@ -37,4 +37,5 @@ assert.match(h,/J 抄截/);
 assert.match(h,/id="player-select"/);
 assert.match(h,/id="player-stats"/);
 assert.match(h,/Z 上籃/);
+assert.match(h,/B 阻攻/);
 console.log('3D basketball scoring and possession checks passed');
