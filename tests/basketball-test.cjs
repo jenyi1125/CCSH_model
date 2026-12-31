@@ -194,6 +194,19 @@ const finishDistance = Math.hypot(finishTarget.x - finishStart.x, finishTarget.z
 const finishTime = finishDistance / Math.hypot(finishVelocity.vx, finishVelocity.vz);
 const finishY = finishStart.y + finishVelocity.vy * finishTime - 0.5 * 9.81 * finishTime * finishTime;
 assert.ok(Math.abs(finishY - finishTarget.y) < 1e-8, 'finish trajectory must reach target height');
+// Point-blank releases use a steeper arc and aim across the rim so the solver remains valid.
+for (const hoopZ of [13.05, -13.05]) {
+  const sign = Math.sign(hoopZ);
+  const start = { x: 0.43, y: 1.45, z: hoopZ - sign * 0.35 };
+  const target = { x: -0.43, y: 3.07, z: hoopZ };
+  const velocity = getFinishVelocity(start, target, 75);
+  assert.ok(velocity, 'close-range release should still produce a valid high-arc shot');
+  const distance = Math.hypot(target.x - start.x, target.z - start.z);
+  const time = distance / Math.hypot(velocity.vx, velocity.vz);
+  const arrivalY = start.y + velocity.vy * time - 0.5 * 9.81 * time * time;
+  assert.ok(Math.abs(arrivalY - target.y) < 1e-7);
+  assert.equal(resolveRimCollision({ ...target, ...velocity }, hoopZ), true, 'close-range shot must intersect rim collision envelope');
+}
 // Charge-shot assist must solve a descending trajectory into the rim collision envelope.
 for (const hoopZ of [13.05, -13.05]) {
   for (const startZ of [0, hoopZ * 0.55, hoopZ * 0.82]) {
